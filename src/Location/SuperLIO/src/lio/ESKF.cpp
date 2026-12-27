@@ -210,20 +210,25 @@ bool ESKF::Predict(const IMUData& imu, DynamicState& state_imu, DynamicState& st
   if (dt < 0 || dt > 0.2) {
     return false;
   }
-
+  // 加速度：中值、尺度、零偏
   V3 acc = 0.5 * (imu.acc + forward_last_imu_.acc);
   acc = imu_scale_ * acc;
   acc = acc - ba_;
 
+  // 角速度：中值、尺度、零偏
   V3 gyr = 0.5 * (imu.gyr + forward_last_imu_.gyr) - bg_;
-  V3 new_p = fw_p_ + fw_v_ * dt + 0.5 * (fw_R_.R() * acc) * dt * dt + 0.5 * g_ * dt * dt;
-  V3 new_v = fw_v_ + fw_R_.R() * acc * dt + g_ * dt;
-  SO3 new_R = fw_R_ * SO3::Exp(gyr, dt);
 
+  // 前向传播积分
+  V3 new_p = fw_p_ + fw_v_ * dt + 0.5 * (fw_R_.R() * acc) * dt * dt + 0.5 * g_ * dt * dt; // 位置
+  V3 new_v = fw_v_ + fw_R_.R() * acc * dt + g_ * dt;                                      // 速度
+  SO3 new_R = fw_R_ * SO3::Exp(gyr, dt);                                                  // 旋转
+
+  // 名义设置
   fw_R_ = new_R;
   fw_v_ = new_v;
   fw_p_ = new_p;
 
+  // imu 状态设置
   state_imu.time = imu.secs;
   state_imu.R = fw_R_.R_;
   state_imu.p = fw_p_;
@@ -280,6 +285,7 @@ bool ESKF::Predict(const IMUData& imu) {
   M3 R_m3 = R_.R_;
   M3 R_dt = R_m3 * dt;
 
+  // Fx 矩阵
   F_X f_x = F_X::Identity();
   f_x.template block<3, 3>(0, 0) = SO3::Exp(-body_omega_, dt).R_;
   f_x.template block<3, 3>(0, 9) = -Jr_dt;
@@ -323,12 +329,14 @@ bool ESKF::UpdateObserve(ESKF::ObsFunc obs) {
 
   M18 P_pred = P_;
 
+  // 雅可比矩阵
   M6 HTVH;
   V6 HTVr;
 
-  M18 Pk = M18::Zero();
-  M18 Qk = M18::Zero();
-  M18 K_x = M18::Zero();
+  // 卡尔曼滤波参数
+  M18 Pk = M18::Zero(); // 观测方程状态的协方差
+  M18 Qk = M18::Zero(); // 观测方程噪声的协方差
+  M18 K_x = M18::Zero();// 卡尔曼增益
 
   reuse_correspondences_ = false;
 
@@ -339,6 +347,7 @@ bool ESKF::UpdateObserve(ESKF::ObsFunc obs) {
 
     // 回调提供当前位姿处的点到面信息矩阵及负梯度，不在 ESKF 内部保存点云。
     try {
+      // 利用回调函数计算梯度
       obs(GetKFState(), HTVH, HTVr);
     } catch (...) {
       *this = before_update;
@@ -349,6 +358,8 @@ bool ESKF::UpdateObserve(ESKF::ObsFunc obs) {
       return false;
     }
 
+    // 误差重置
+    // 计算前向传播状态和观测更新状态的插值 -> 新的误差状态
     V18 dx_prior = V18::Zero();
     dx_prior.template block<3, 1>(0, 0) = (R_pred.inverse() * R_).log_vee();
     dx_prior.template block<3, 1>(3, 0) = p_ - p_pred;
@@ -359,13 +370,16 @@ bool ESKF::UpdateObserve(ESKF::ObsFunc obs) {
 
     M18 G_prior = M18::Identity();
 
+    // BCH 右扰动雅可比
     M3 J_prior = M3::Identity() - 0.5 * SO3::hat(dx_prior.template block<3, 1>(0, 0));
 
+    // 误差重置的协方差更新矩阵
     G_prior.template block<3, 3>(0, 0) = J_prior;
 
     // 姿态迭代改变误差切空间，先把固定先验协方差搬到当前线性化点再求增量。
     Pk = G_prior * P_pred * G_prior.transpose();
 
+    // 新的误差状态
     dx_prior = G_prior * dx_prior;
 
     // H^T R^{-1} H

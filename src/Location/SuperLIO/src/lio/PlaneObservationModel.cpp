@@ -92,14 +92,18 @@ void PlaneObservationModel::publishIteration(double stamp, std::uint64_t scan,
   if (iteration_sink_)
     iteration_sink_({stamp, scan, iteration, input, observations, weakest});
 }
+
+// 更新
 void PlaneObservationModel::update(ESKF& filter, LocalVoxelMap& map, const CloudPtr& estimation,
                                    const CloudPtr& mapping, double stamp, bool capture, bool timing,
                                    Timer& timer) {
   if (config_.enabled)
-    updateDalio(filter, map, estimation, mapping, stamp, capture, timing, timer);
+    updateDalio(filter, map, estimation, mapping, stamp, capture, timing, timer);    // DA-LIO 更新，逐批次
   else
-    updateStandard(filter, map, estimation, mapping, stamp, capture, timing, timer);
+    updateStandard(filter, map, estimation, mapping, stamp, capture, timing, timer); // 普通更新
 }
+
+// 标准更新方法
 void PlaneObservationModel::updateStandard(ESKF& filter, LocalVoxelMap& map,
                                            const CloudPtr& estimation, const CloudPtr& mapping,
                                            double stamp, bool capture, bool timing, Timer& timer) {
@@ -138,6 +142,8 @@ void PlaneObservationModel::updateStandard(ESKF& filter, LocalVoxelMap& map,
   std::chrono::steady_clock::time_point update_start;
   if (timing)
     update_start = std::chrono::steady_clock::now();
+
+  // 闭包观测更新
   const bool updated =
       filter.UpdateObserve([&, this](const ESKF::KFState& kf_state, M6& HTVH, V6& HTVr) {
         const SE3 pose = kf_state.pose;
@@ -146,7 +152,7 @@ void PlaneObservationModel::updateStandard(ESKF& filter, LocalVoxelMap& map,
         // 每次迭代清空实际采用类型，最终保留最后一次线性化真正送进 ESKF 的观测。
         if (capture)
           std::fill(workspace_.samples.begin(), workspace_.samples.end(), ObservationSample{});
-
+        // TBB 并行化
         tbb::enumerable_thread_specific<ThreadAccumulator> tls_acc;
 
         tbb::parallel_for(
@@ -253,6 +259,8 @@ void PlaneObservationModel::updateDalio(ESKF& filter, LocalVoxelMap& map,
     std::size_t source = 0;
     V3 nearest = V3::Zero();
   };
+
+  // 记录帧数
   const auto scan_id = ++scan_id_;
   const SE3 prior_pose = filter.GetSE3();
   const auto prior_cov = filter.GetCov();
@@ -292,6 +300,8 @@ void PlaneObservationModel::updateDalio(ESKF& filter, LocalVoxelMap& map,
   };
   std::pmr::vector<Row> batch_rows{&scratch_};
   std::pmr::vector<uint8_t> batch_valid{&scratch_};
+
+  // 利用 TBB 并行计算不同行观测的雅可比矩阵
   // Compute associations in parallel, then merge in the original batch order so
   // the deterministic shuffled order and the early-stop threshold are preserved.
   auto associate_indices = [&](const SE3& pose, std::span<const std::size_t> indices,
@@ -321,21 +331,31 @@ void PlaneObservationModel::updateDalio(ESKF& filter, LocalVoxelMap& map,
     std::pmr::vector<std::size_t> order(pool->size(), &scratch_);
     std::iota(order.begin(), order.end(), 0);
     std::mt19937 rng(47);  // Reproducible spatial mixing rather than hash iteration prefixes.
+    // 批次随机打乱
     std::shuffle(order.begin(), order.end(), rng);
     M6d information = M6d::Zero();
 
+    // 批次循环，并且判断阈值
     for (std::size_t start = 0; start < order.size();
-         start += config_.batch_size) {  // 批次循环，并且判断阈值
+         start += config_.batch_size)
+    {
       const auto end = std::min(order.size(), start + static_cast<std::size_t>(config_.batch_size));
       associate_indices(selection_pose, order, start, end);
-      for (std::size_t k = 0; k < batch_rows.size(); ++k) {
+      for (std::size_t k = 0; k < batch_rows.size(); ++k)
+      {
         selected.push_back(order[start + k]);
         if (!batch_valid[k])
           continue;
+        // 信息矩阵累加
         information.noalias() += batch_rows[k].J * batch_rows[k].J.transpose();
+        // 堆叠雅可比
         rows.push_back(std::move(batch_rows[k]));
       }
+
+      // 特征分解
       Eigen::SelfAdjointEigenSolver<M6d> eig(information);
+
+      // 判断最小特征值是否满足阈值条件
       if (eig.info() == Eigen::Success && eig.eigenvalues()[0] >= config_.min_eigenvalue)
         return true;
     }
@@ -345,10 +365,12 @@ void PlaneObservationModel::updateDalio(ESKF& filter, LocalVoxelMap& map,
   if (timing)
     select_start = std::chrono::steady_clock::now();
   map.reset_max_group();
+
+  // 堆叠
   bool sufficient = select(prior_pose);
   bool dense = false;
   // Replace the coarse candidate pool: never accumulate overlapping resolutions twice.
-  if (!sufficient && mapping && mapping->size() > pool->size()) {
+  if (!sufficient && mapping && mapping->size() > pool->size()) { //如果所有点都没办法达到最小特征值阈值条件，
     pool.reset(new PointCloudType(*mapping));
     if (pool->size() > static_cast<std::size_t>(config_.dense_max_points)) {
       std::mt19937 rng(47);
@@ -377,6 +399,8 @@ void PlaneObservationModel::updateDalio(ESKF& filter, LocalVoxelMap& map,
   std::chrono::steady_clock::time_point update_start;
   if (timing)
     update_start = std::chrono::steady_clock::now();
+
+  // 并行观测更新
   const bool updated = filter.UpdateObserve([&](const ESKF::KFState& state, M6& A, V6& b) {
     // First linearization reuses selection associations; subsequent ones re-associate.
     if (iteration) {
@@ -389,6 +413,8 @@ void PlaneObservationModel::updateDalio(ESKF& filter, LocalVoxelMap& map,
     M6d geometry = M6d::Zero();
     for (const auto& row : rows) geometry.noalias() += row.J * row.J.transpose();
     Eigen::SelfAdjointEigenSolver<M6d> eig(geometry);
+
+    //
     // A prefix may lose information after relinearization: exhaust the pool
     // before suppressing any direction. All rows are rebuilt, never appended twice.
     if (eig.info() == Eigen::Success && eig.eigenvalues()[0] < config_.min_eigenvalue &&
