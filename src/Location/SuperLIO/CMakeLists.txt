@@ -24,6 +24,62 @@ else()
   message(STATUS "SuperLIO allocator: system")
 endif()
 
+option(SUPERLIO_CORE_ONLY "Build numerical frontend without ROS or RPGO" OFF)
+option(BUILD_TESTING "Build tests" ON)
+
+find_package(TBB REQUIRED)
+find_package(Eigen3 REQUIRED NO_MODULE)
+find_package(PCL REQUIRED COMPONENTS common io filters kdtree registration features search)
+find_package(Glog REQUIRED)
+find_package(gflags REQUIRED)
+add_library(basic_core
+  basic/src/Manifold.cpp
+  basic/src/logs.cpp
+)
+target_include_directories(basic_core PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/basic/include>
+  $<INSTALL_INTERFACE:include/${PROJECT_NAME}/basic>
+  ${PCL_INCLUDE_DIRS}
+)
+target_link_libraries(basic_core PUBLIC Eigen3::Eigen ${PCL_LIBRARIES} glog gflags)
+
+add_library(adaptive_voxel_filter STATIC src/lio/AdaptiveVoxelFilter.cpp)
+set_target_properties(adaptive_voxel_filter PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(adaptive_voxel_filter PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
+target_link_libraries(adaptive_voxel_filter PUBLIC basic_core)
+
+add_library(lio_core
+  src/lio/ESKF.cpp
+  src/lio/LioConfig.cpp
+  src/lio/LioFrontend.cpp
+  src/lio/PlaneObservationModel.cpp
+  src/lio/MeasurementSynchronizer.cpp
+  src/lio/MapRecorder.cpp)
+target_include_directories(lio_core PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
+target_link_libraries(lio_core PUBLIC basic_core adaptive_voxel_filter TBB::tbb)
+target_compile_options(lio_core PRIVATE -Werror=unused-result)
+
+
+if(BUILD_TESTING)
+  enable_testing()
+  add_executable(core_contract_test test/core_contract_test.cpp)
+  target_link_libraries(core_contract_test PRIVATE lio_core)
+  add_test(NAME core_contract_test COMMAND core_contract_test)
+  set_tests_properties(core_contract_test PROPERTIES TIMEOUT 45)
+endif()
+
+if(SUPERLIO_CORE_ONLY)
+  install(TARGETS basic_core adaptive_voxel_filter lio_core
+    ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
+  install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
+  install(DIRECTORY basic/include/ DESTINATION include/${PROJECT_NAME}/basic)
+  return()
+endif()
+
 find_package(ament_cmake REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 find_package(rosidl_default_runtime REQUIRED)
@@ -34,15 +90,10 @@ find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(visualization_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
-find_package(pcl_ros REQUIRED)
 find_package(pcl_conversions REQUIRED)
 find_package(livox_ros_driver2 REQUIRED)
 find_package(tf2_ros REQUIRED)
 
-find_package(Eigen3 REQUIRED NO_MODULE)
-find_package(PCL REQUIRED COMPONENTS common io filters kdtree registration features search)
-find_package(Glog REQUIRED)
-find_package(gflags REQUIRED)
 find_package(rpgo CONFIG REQUIRED)
 find_package(yaml-cpp REQUIRED)
 
@@ -72,44 +123,21 @@ rosidl_generate_interfaces(${PROJECT_NAME}
 rosidl_get_typesupport_target(cpp_typesupport_target
   ${PROJECT_NAME} "rosidl_typesupport_cpp")
 
-add_library(basic_core
-  basic/src/Manifold.cpp
-  basic/src/logs.cpp
-)
-target_include_directories(basic_core PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/basic/include>
-  $<INSTALL_INTERFACE:include/${PROJECT_NAME}/basic>
-  ${PCL_INCLUDE_DIRS}
-)
-target_link_libraries(basic_core PUBLIC Eigen3::Eigen ${PCL_LIBRARIES} glog gflags)
-
-add_library(adaptive_voxel_filter STATIC src/lio/AdaptiveVoxelFilter.cpp)
-set_target_properties(adaptive_voxel_filter PROPERTIES POSITION_INDEPENDENT_CODE ON)
-target_include_directories(adaptive_voxel_filter PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
-target_link_libraries(adaptive_voxel_filter PUBLIC basic_core)
-
 add_library(lio
-  src/lio/ESKF.cpp
-  src/lio/params.cpp
   src/lio/super_lio.cpp
   src/lio/super_lio_reloc.cpp
   src/lio/DynamicInitialization.cpp
   src/ros/ROSWrapper.cpp
-)
+  src/ros/ObservationPublisher.cpp)
 target_include_directories(lio PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>
-  ${PCL_INCLUDE_DIRS}
-)
-target_compile_definitions(lio PUBLIC ROOT="${CMAKE_CURRENT_SOURCE_DIR}/")
+  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
+target_compile_definitions(lio PRIVATE ROOT="${CMAKE_CURRENT_SOURCE_DIR}/")
 ament_target_dependencies(lio PUBLIC
   rclcpp std_msgs geometry_msgs sensor_msgs visualization_msgs nav_msgs
-  pcl_ros pcl_conversions livox_ros_driver2 tf2_ros rosidl_default_runtime)
-target_link_libraries(lio PUBLIC
-  basic_core adaptive_voxel_filter relocation_registration Eigen3::Eigen ${PCL_LIBRARIES} glog
-  ${cpp_typesupport_target})
+  pcl_conversions livox_ros_driver2 tf2_ros rosidl_default_runtime)
+target_link_libraries(lio PUBLIC lio_core relocation_registration ${cpp_typesupport_target})
+target_compile_options(lio PRIVATE -Werror=unused-result)
 
 add_executable(super_lio_node src/apps/super_lio_node.cpp)
 target_link_libraries(super_lio_node PRIVATE lio)
@@ -126,7 +154,7 @@ if(WITH_JEMALLOC)
   endforeach()
 endif()
 
-install(TARGETS basic_core adaptive_voxel_filter lio
+install(TARGETS basic_core adaptive_voxel_filter lio_core lio
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin
@@ -140,7 +168,7 @@ install(DIRECTORY basic/include/ DESTINATION include/${PROJECT_NAME}/basic)
 install(DIRECTORY launch/ DESTINATION share/${PROJECT_NAME}/launch)
 install(DIRECTORY config/ DESTINATION share/${PROJECT_NAME}/config)
 install(DIRECTORY rviz/ DESTINATION share/${PROJECT_NAME}/rviz)
-install(PROGRAMS scripts/plot_observation_count.py
+install(PROGRAMS scripts/plot_observation_count.py scripts/benchmark_lio.py
   DESTINATION lib/${PROJECT_NAME})
 
 ament_export_dependencies(rosidl_default_runtime)
@@ -149,6 +177,12 @@ ament_package()
 if(BUILD_TESTING)
   enable_testing()
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_executable(ros_adapter_test test/ros_adapter_test.cpp)
+  target_link_libraries(ros_adapter_test PRIVATE lio)
+  add_test(NAME ros_adapter_test COMMAND ros_adapter_test
+    ${CMAKE_CURRENT_SOURCE_DIR}/config/common)
+  set_tests_properties(ros_adapter_test PROPERTIES TIMEOUT 45
+    ENVIRONMENT "ROS_DOMAIN_ID=50;ROS_LOCALHOST_ONLY=1")
   add_test(NAME observation_count_plot_test COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/test/test_observation_count_plot.py)
   set_tests_properties(observation_count_plot_test PROPERTIES ENVIRONMENT "MPLBACKEND=Agg")
@@ -195,4 +229,12 @@ if(BUILD_TESTING)
   set_tests_properties(relocation_motion_test relocation_motion_adaptive_test relocation_orientation_test PROPERTIES TIMEOUT 45
     RUN_SERIAL TRUE
     ENVIRONMENT "ROS_DOMAIN_ID=49;ROS_LOCALHOST_ONLY=1")
+endif()
+
+if(BUILD_TESTING)
+  get_property(superlio_tests DIRECTORY PROPERTY TESTS)
+  foreach(test_name IN LISTS superlio_tests)
+    set_property(TEST ${test_name} APPEND PROPERTY ENVIRONMENT
+      "LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{LD_LIBRARY_PATH}")
+  endforeach()
 endif()

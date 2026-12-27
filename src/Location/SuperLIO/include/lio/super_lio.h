@@ -1,124 +1,54 @@
-
-
-#ifndef SUPER_LIO_H_
-#define SUPER_LIO_H_
-
-#include <queue>
-#include <vector>
-#include <iostream>
-#include <cassert>
-#include <filesystem>
-#include <cstdint>
-#include <memory>
-
-#include <pcl/io/pcd_io.h>
-#include <pcl/common/transforms.h>
-#include <pcl/filters/voxel_grid.h>
-
-#include "basic/alias.h"
-#include "common/ds.h"
-#include "common/timer.h"
-#include "params.h"
-#include "ESKF.h"
-#include "OctVoxMap/OctVoxMap.hpp"
-#include "OctVoxMap/VoxelGridFilter.h"
-#include "lio/AdaptiveVoxelFilter.h"
+#pragma once
+#include "lio/LioFrontend.h"
+#include "lio/MapRecorder.h"
+#include "ros/ObservationPublisher.h"
 #include "ros/ROSWrapper.h"
-#include <std_msgs/msg/float64_multi_array.hpp>
-#include "super_lio_slam/msg/observation_count.hpp"
 
-namespace LI2Sup
-{
+namespace LI2Sup {
+// ROS orchestration only. Numerical state and workspaces live in LioFrontend.
+/**
+ * @brief 普通建图节点的运行编排器，连接 ROS 适配器、数值前端、诊断和地图记录。
+ *
+ * @par 核心 API / 数据
+ * - 构造函数注入 ROSWrapper，并建立拥有明确生命周期的前端和发布器。
+ * - process()：同步一帧，推进前端，发布诊断和输出，并调用地图记录器。
+ * - frontend()：提供数值前端入口；saveMap() 返回必须检查的保存结果。
+ * - printTimeRecord()：输出帧计数和各阶段耗时。
+ *
+ * @par 职责与约定
+ * 调用 process() 的定时器必须使用 adapter 的传感器互斥回调组。
+ * 预测、诊断回调使用 weak_ptr，适配器可以安全长寿于运行器。
+ * 数值模型位于 LioFrontend；重定位通过组合此运行器复用连接和诊断。
+ *
+ * @par 使用示例
+ * @code{.cpp}
+ * auto adapter = std::make_shared<LI2Sup::ROSWrapper>();
+ * LI2Sup::SuperLIO runtime(adapter);
+ * runtime.process();
+ * if (auto saved = runtime.saveMap(); !saved) { } // 处理 saved.error
+ * @endcode
+ */
+class SuperLIO final {
+ public:
+  explicit SuperLIO(ROSWrapper::Ptr adapter);
+  void process();
+  SaveResult saveMap();
+  void printTimeRecord();
+  LioFrontend& frontend() { return *frontend_; }
+  const LioFrontend& frontend() const { return *frontend_; }
+  const ROSWrapper::Ptr& adapter() const { return adapter_; }
+  bool diagnosticsWanted() const { return diagnostics_->wanted(); }
+  void publishObservationDiagnostics();
+  void reportDownsample();
 
-  class SuperLIO
-  {
-  public:
-    SuperLIO() {};
-    virtual ~SuperLIO() = default;
-
-    void setROSWrapper(const ROSWrapper::Ptr &wrapper)
-    {
-      data_wrapper_ = wrapper;
-    }
-    virtual void init();
-    virtual void process();
-    void saveMap();
-    void printTimeRecord();
-
-  protected:
-    void stateWaitKFInit();
-    void stateWaitMapInit();
-    void stateProcess();
-    virtual bool kf_init();
-    virtual bool map_init();
-    void Propagation_Undistort();
-    void DownSample();
-    void Observe();
-    void ObserveDalio();
-    virtual void UpdateMap();
-    virtual void Output();
-    void caceData();
-    void ProcessCaceMap();
-    void PublishObservationDiagnostics(const BASIC::SE3 &prior_pose);
-
-  protected:
-    using StateFn = void (SuperLIO::*)();
-    using OctVoxMapType = OctVoxMap<BASIC::V3, BASIC::scalar>;
-    using KNNHeapType = KNNHeap<5, BASIC::V3>;
-    StateFn state_fn_;
-    ESKF::Ptr kf_;
-    OctVoxMapType::Ptr ivox_;
-    double last_local_map_stamp_ = -1.0;
-    VoxelGridClosest<BASIC::PointType> voxel_grid_fliter_;
-    bool dalio_enable_ = false;
-    int dalio_batch_size_ = 256, dalio_dense_budget_ = 8000;
-    double dalio_min_eigenvalue_ = 20.0;
-    bool adaptive_downsample_ = false;
-    std::unique_ptr<AdaptiveVoxelFilter> adaptive_voxel_filter_;
-    AdaptiveVoxelStats adaptive_voxel_stats_;
-    double last_adaptive_log_time_ = -1;
-    std::size_t plane_observation_count_ = 0;
-    uint64_t observation_scan_id_ = 0;
-    rclcpp::Publisher<super_lio_slam::msg::ObservationCount>::SharedPtr observation_count_pub_;
-    struct ObservationSample
-    {
-      uint32_t kind = 0; // 0=未使用，1=实际采用的点到面观测；保留诊断协议类型字段。
-      double residual = 0, information = 0;
-      BASIC::V6d jacobian = BASIC::V6d::Zero();
-    };
-    std::vector<ObservationSample> observation_samples_;
-    rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr observation_points_pub_;
-    rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr observation_metrics_pub_;
-    ROSWrapper::Ptr data_wrapper_;
-    MeasureGroup measures_;
-
-    bool flg_init_ = false;
-    bool flg_first_scan_ = true;
-    std::vector<DynamicState> propagate_states_;
-    BASIC::CloudPtr scan_undistort_full_;
-    BASIC::CloudPtr ds_undistort_;
-    BASIC::CloudPtr map_undistort_; // fixed 与观测点云共享；adaptive 为 d/2 的独立入图点云。
-    BASIC::CloudPtr point_map_, world_pc_, ds_world_;
-    int frame_num_ = 0;
-    BASIC::SE3 sys_init_pose_;
-    BASIC::SE3 last_pose_;
-
-    std::size_t effect_knn_num_ = 0;
-    BASIC::VV3 points_world_v3_, points_body_v3_;
-    // 每个并行任务独立写一个字节；不能用按位打包的 vector<bool>。
-    std::vector<uint8_t> effect_mask_, effect_knn_mask_;
-    // 0=无有效平面，1=平面候选。
-    std::vector<uint8_t> plane_candidate_mask_;
-    BASIC::VV3 diagnostic_nearest_targets_; // 仅诊断使用，不参与滤波更新。
-    std::vector<float> point_lengths_;
-    std::vector<int> effect_knn_idxs_;
-    std::vector<std::pair<BASIC::M6, BASIC::V6>> H_R_;
-    std::vector<std::array<double, 4>> abcd_vec_;
-    int pcd_index_ = -1;
-
-    Timer time_record_;
-  };
-
-} // namespace END.
-
-#endif
+ private:
+  void publishOutput();
+  ROSWrapper::Ptr adapter_;
+  std::shared_ptr<LioFrontend> frontend_;
+  std::shared_ptr<ObservationPublisher> diagnostics_;
+  MapRecorder recorder_;
+  double last_local_map_stamp_ = -1.0;
+  double last_adaptive_log_time_ = -1.0;
+  int output_count_ = -1;
+};
+}  // namespace LI2Sup

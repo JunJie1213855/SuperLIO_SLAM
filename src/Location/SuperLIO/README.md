@@ -6,11 +6,15 @@ ROS 2 Humble 的 LiDAR/IMU 实时定位建图与参考地图重定位。回环�
 
 ## 模块
 
-- `src/lio/super_lio.cpp`：IMU 传播、去畸变、固定/自适应采样、点到面迭代 ESKF 与地图更新。
+- `src/lio/LioFrontend.cpp`：独立于 ROS 的传播、去畸变、采样和地图更新。
+- `src/lio/PlaneObservationModel.cpp`：普通与 DALIO 点到面迭代观测，共用平面和雅可比计算。
+- `src/lio/super_lio.cpp`：普通节点编排、生命周期、输出和地图记录连接。
 - `src/lio/ESKF.cpp`：18 维状态和协方差、预测与观测更新。
 - `src/lio/super_lio_reloc.cpp`：局部地图初始化、异步参考地图配准、状态及协方差坐标变换、参考地图跟踪。
 - `src/lio/RelocationRegistration.cpp` 通过 RPGO 接口调用 KISS-Matcher 粗配准和 small_gicp 精配准。
 - `src/ros/ROSWrapper.cpp`：传感器输入、标准点云/里程计输出、TF 和诊断。
+
+模块边界、C++20 用法、数据生命周期、兼容修正及性能脚本见 [重构与维护约定](REFACTOR.md)。自有头文件中的类与重要结构体提供功能、核心 API、边界及使用示例。
 
 这里不再维护回环关键帧、Scan Context 检索、位姿图或回环工作线程。RPGO 不回写 SuperLIO 的滤波状态。
 

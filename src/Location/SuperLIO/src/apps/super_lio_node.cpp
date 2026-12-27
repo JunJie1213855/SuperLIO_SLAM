@@ -1,35 +1,27 @@
-
-
+#include <chrono>
 #include <memory>
-
 #include <rclcpp/rclcpp.hpp>
 
-#include "ros/ROSWrapper.h"
-#include "lio/super_lio_reloc.h"
+#include "lio/super_lio.h"
 
-using namespace LI2Sup;
-
-int main(int argc, char **argv)
-{
+int main(int argc, char** argv) {
   rclcpp::init(argc, argv);
-
-  ROSWrapper::Ptr data_wrapper = std::make_shared<ROSWrapper>();
-
-  auto lio = std::make_shared<SuperLIO>();
-  lio->setROSWrapper(data_wrapper);
-  lio->init();
-
-  auto timer = data_wrapper->create_wall_timer(
-      std::chrono::milliseconds(2),
-      [lio]()
-      { lio->process(); },
-      data_wrapper->getSensorCallbackGroup());
-
-  rclcpp::spin(data_wrapper);
-
-  lio->saveMap();
-  lio->printTimeRecord();
-
+  int result = 0;
+  try {
+    auto adapter = std::make_shared<LI2Sup::ROSWrapper>();
+    auto lio = std::make_shared<LI2Sup::SuperLIO>(adapter);
+    auto timer = adapter->create_wall_timer(
+        std::chrono::milliseconds(2), [lio] { lio->process(); }, adapter->getSensorCallbackGroup());
+    rclcpp::spin(adapter);
+    timer->cancel();
+    timer.reset();
+    if (!lio->saveMap())
+      result = 1;
+    lio->printTimeRecord();
+  } catch (const std::exception& error) {
+    RCLCPP_ERROR(rclcpp::get_logger("super_lio_node"), "LIO failed: %s", error.what());
+    result = 1;
+  }
   rclcpp::shutdown();
-  return 0;
+  return result;
 }

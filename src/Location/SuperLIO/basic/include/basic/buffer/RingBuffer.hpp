@@ -2,17 +2,38 @@
 #ifndef BASIC_BUFFER_RINGBUFFER_HPP
 #define BASIC_BUFFER_RINGBUFFER_HPP
 
-#include <vector>
-#include <mutex>
-#include <condition_variable>
 #include <chrono>
+#include <condition_variable>
+#include <mutex>
 #include <optional>
+#include <vector>
 
-
+/**
+ * @brief 带互斥锁、条件变量和固定容量的历史环形缓冲工具。
+ *
+ * @par 核心 API / 数据
+ * - push() 写入；tryPop() 非阻塞取出；waitAndPop()/waitAndPopFor() 等待数据。
+ * - size()/empty() 在锁内读取队列状态。
+ *
+ * @par 职责与约定
+ * BUFFER_SIZE 须大于零，T 需可默认构造及满足相应复制/移动操作。
+ * const T& 重载满时推进 tail；遗留 T&& 重载满时不推进 tail，覆盖语义不同。
+ * 无限等待接口没有取消入口，销毁对象前须由上层结束所有等待线程。
+ * 本工具提供队列能力，按传感器时间配准由 MeasurementSynchronizer 承担。
+ *
+ * @par 使用示例
+ * @code{.cpp}
+ * RingBuffer<int, 16> queue;
+ * const int sample = 7;
+ * queue.push(sample);
+ * int value = 0;
+ * const bool available = queue.tryPop(value);
+ * @endcode
+ */
 template <typename T, size_t BUFFER_SIZE = 10>
 class RingBuffer {
-public:
-RingBuffer() : buffer_(BUFFER_SIZE), head_(0), tail_(0), full_(false) {}
+ public:
+  RingBuffer() : buffer_(BUFFER_SIZE), head_(0), tail_(0), full_(false) {}
 
   void push(const T& data) {
     std::unique_lock<std::mutex> lock(mutex_);
@@ -52,7 +73,7 @@ RingBuffer() : buffer_(BUFFER_SIZE), head_(0), tail_(0), full_(false) {}
     //   tail_ = (tail_ + 1) % BUFFER_SIZE;
     // }
 
-    full_ = head_ == tail_;   /// The newly written data has caught up with old data.
+    full_ = head_ == tail_;  /// The newly written data has caught up with old data.
     lock.unlock();
     cv_.notify_one();
   }
@@ -70,7 +91,8 @@ RingBuffer() : buffer_(BUFFER_SIZE), head_(0), tail_(0), full_(false) {}
   bool waitAndPopFor(T& out, std::chrono::milliseconds timeout) {
     std::unique_lock<std::mutex> lock(mutex_);
     bool has_data = cv_.wait_for(lock, timeout, [&]() { return !empty_locked(); });
-    if (!has_data) return false;
+    if (!has_data)
+      return false;
     out = std::move(buffer_[tail_]);
     tail_ = (tail_ + 1) % BUFFER_SIZE;
     full_ = false;
@@ -80,7 +102,8 @@ RingBuffer() : buffer_(BUFFER_SIZE), head_(0), tail_(0), full_(false) {}
   // Non-blocking pop (returns false if the buffer is empty).
   bool tryPop(T& out) {
     std::unique_lock<std::mutex> lock(mutex_);
-    if (empty_locked()) return false;
+    if (empty_locked())
+      return false;
     out = std::move(buffer_[tail_]);
     tail_ = (tail_ + 1) % BUFFER_SIZE;
     full_ = false;
@@ -89,8 +112,10 @@ RingBuffer() : buffer_(BUFFER_SIZE), head_(0), tail_(0), full_(false) {}
 
   size_t size() const {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (full_) return BUFFER_SIZE;
-    if (head_ >= tail_) return head_ - tail_;
+    if (full_)
+      return BUFFER_SIZE;
+    if (head_ >= tail_)
+      return head_ - tail_;
     return BUFFER_SIZE + head_ - tail_;
   }
 
@@ -99,10 +124,8 @@ RingBuffer() : buffer_(BUFFER_SIZE), head_(0), tail_(0), full_(false) {}
     return empty_locked();
   }
 
-private:
-  bool empty_locked() const {
-    return (!full_ && (head_ == tail_));
-  }
+ private:
+  bool empty_locked() const { return (!full_ && (head_ == tail_)); }
 
   std::vector<T> buffer_;
   size_t head_;
@@ -113,5 +136,4 @@ private:
   std::condition_variable cv_;
 };
 
-
-#endif // BASIC_BUFFER_RINGBUFFER_HPP
+#endif  // BASIC_BUFFER_RINGBUFFER_HPP

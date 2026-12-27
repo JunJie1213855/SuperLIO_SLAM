@@ -2,18 +2,34 @@
 #ifndef LATEST_ONLY_BUFFER_HPP
 #define LATEST_ONLY_BUFFER_HPP
 
-
-#include <vector>
 #include <atomic>
-#include <mutex>
 #include <chrono>
 #include <condition_variable>
+#include <mutex>
+#include <vector>
 
-
+/**
+ * @brief 只消费最新状态的线程同步缓冲，允许覆盖中间更新。
+ *
+ * @par 核心 API / 数据
+ * push() 接受复制或移动值；waitAndGetLatest() 最多等待约 10 ms，成功后清除最新标记。
+ *
+ * @par 职责与约定
+ * BUFFER_SIZE 须为正，T 需可默认构造；内部互斥锁保护写入和移动读取。
+ * 该工具追求最新状态而不保证消费全部历史，销毁前应结束访问线程。
+ *
+ * @par 使用示例
+ * @code{.cpp}
+ * LatestOnlyBuffer<int, 4> latest;
+ * latest.push(7);
+ * int value = 0;
+ * const bool received = latest.waitAndGetLatest(value);
+ * @endcode
+ */
 template <typename T, size_t BUFFER_SIZE = 10>
 class LatestOnlyBuffer {
-public:
-LatestOnlyBuffer() : write_index(0), latest_index(-1) {}
+ public:
+  LatestOnlyBuffer() : write_index(0), latest_index(-1) {}
 
   template <typename U>
   void push(U&& data) {
@@ -33,7 +49,8 @@ LatestOnlyBuffer() : write_index(0), latest_index(-1) {}
       return latest_index.load(std::memory_order_acquire) != -1;
     });
 
-    if (!got_data) return false; // Timeout without receiving new data.
+    if (!got_data)
+      return false;  // Timeout without receiving new data.
 
     int index = latest_index.load(std::memory_order_acquire);
     out = std::move(buffer[index]);
@@ -41,7 +58,7 @@ LatestOnlyBuffer() : write_index(0), latest_index(-1) {}
     return true;
   }
 
-private:
+ private:
   T buffer[BUFFER_SIZE];
   size_t write_index;
   std::atomic<int> latest_index;
@@ -49,5 +66,4 @@ private:
   std::condition_variable cv_;
 };
 
-
-#endif // LATEST_ONLY_BUFFER_HPP
+#endif  // LATEST_ONLY_BUFFER_HPP
