@@ -89,6 +89,9 @@ VN100 body 真值变换到同一个 Ouster IMU 坐标系；`spline.csv` 的控�
 其余设置与固定 MCD 配置一致。自适应模式使用尺度 `d` 估计、`d/2` 入图，
 日志会显示实际估计点数、入图点数及尺度变化；点数目标为软约束。
 
+实验性 DA-LIO 使用 [mcd_ouster_dalio.yaml](config/common/mcd_ouster_dalio.yaml)。
+它与固定 MCD 配置相同，仅打开 `lio.dalio.enable`，当前阈值为 30、批大小为 256。
+
 传感器配置支持 Livox、Velodyne、Robosense、Unitree 等。点云逐点时间、IMU 同步和 LiDAR/IMU 外参应正确。启动需短暂静止或低动态初始化。
 
 - `/lio/odom`：扫描更新后的连续位姿。
@@ -279,4 +282,21 @@ lio.dalio.dense_max_points: 8000
 
 日志 `DALIO` 输出候选池大小、已选候选数、有效平面数、是否切换密集池、最小特征值和弱方向数。`/lio/observation/count` 持续输出每轮关联有效平面数（投影前），不是可靠方向数。存在订阅者时，实验分支也发布 `/lio/observation/points` 和 `/lio/observation/metrics`：点云包含投影前的有效关联平面点，诊断中的雅可比是经方向投影后的值，`information` 为对应行的 `1/variance`。关闭 `lio.dalio.enable` 恢复原有路径。修改启动参数后须重启；阈值 20 是复现实验起点，尚未通过真实数据标定。
 
-首版批内关联采用串行实现，目的是先验证选点与抑制的正确性；尚未优化批内并行，不能据此预先承诺运行时间下降。真实数据对比请由用户运行，并同时检查轨迹误差、弱方向持续时间和处理耗时。
+候选点面关联在 TBB 中并行执行，合并时保持原有的确定性打乱顺序；批次循环和每批后的特征值判断仍为串行，以保留阈值早停语义。迭代内重关联和逐行信息累加也为并行，状态迭代本身仍按顺序执行。真实数据对比仍应同时检查轨迹误差、弱方向持续时间和处理耗时。
+
+## 处理时间统计
+
+将 `lio.eva.timer: true` 后，节点会在进程退出时打印每个阶段的 `average`、`called times`、`median`、`p95`、`max` 和 `total`。计时使用单调时钟，只统计已进入正常扫描处理的帧，不包含启动初始化。
+
+| 标签 | 统计内容 |
+| --- | --- |
+| `undistort` | IMU 传播与逐点运动补偿 |
+| `downsample_avg` | 自适应/固定降采样 |
+| `batch_select` | DALIO 更新前的初始分批选点（批内点面关联并行，批次循环串行）；普通路径无此阶段 |
+| `state_estimation` | 一次 `kf_->UpdateObserve()` 迭代更新，包含其内部并行点面关联、矩阵构建和 ESKF 更新 |
+| `map_update` | 当前扫描降采样点插入局部体素地图 |
+| `Observe` | `Observe()` 或 `ObserveDalio()` 的总时间 |
+| `StateProcess` | `undistort`、`downsample_avg`、`Observe`、`map_update` 的总时间 |
+| `Output` | 里程计、点云发布和可选地图缓存写入 |
+
+DALIO 迭代过程中因信息下降而触发的额外补选和密集池替换计入 `state_estimation`，不计入 `batch_select`。比较两种算法时应使用相同数据、回放倍率、线程配置和日志级别，并避免同时打开 RViz 或逐点观测订阅，以免诊断发布改变 DALIO 的处理时间。

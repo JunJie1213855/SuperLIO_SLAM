@@ -806,6 +806,29 @@ namespace LI2Sup
       row.residual = error;
       return row.J.allFinite() && std::isfinite(row.residual);
     };
+    std::vector<Row> batch_rows;
+    std::vector<uint8_t> batch_valid;
+    // Compute associations in parallel, then merge in the original batch order so
+    // the deterministic shuffled order and the early-stop threshold are preserved.
+    auto associate_indices = [&](const SE3 &pose, const std::vector<std::size_t> &indices,
+                                 std::size_t begin, std::size_t end) {
+      const std::size_t count = end - begin;
+      batch_rows.resize(count);
+      batch_valid.assign(count, 0);
+      if (count == 0)
+        return;
+      tbb::parallel_for(tbb::blocked_range<std::size_t>(0, count),
+                        [&](const tbb::blocked_range<std::size_t> &range) {
+        for (std::size_t i = range.begin(); i < range.end(); ++i) {
+          Row row;
+          row.source = indices[begin + i];
+          if (associate(pose, (*pool)[row.source], row)) {
+            batch_rows[i] = std::move(row);
+            batch_valid[i] = 1;
+          }
+        }
+      });
+    };
 
     // 利用现在的位姿，计算观测矩阵和特征值，分批次计算特征值，直到大于阈值
     auto select = [&](const SE3 &selection_pose) {
@@ -820,16 +843,13 @@ namespace LI2Sup
       for (std::size_t start=0; start<order.size(); start+=dalio_batch_size_)
       { // 批次循环，并且判断阈值
         const auto end=std::min(order.size(), start+static_cast<std::size_t>(dalio_batch_size_));
-        for (auto k=start;k<end;++k)
-        { // 循环计算雅克比
-          Row row; row.source = order[k];
-          selected.push_back(order[k]);
-          // 单次计算雅克比
-          if (associate(selection_pose, (*pool)[order[k]], row))
-          {
-            information.noalias() += row.J * row.J.transpose();
-            rows.push_back(row);
-          }
+        associate_indices(selection_pose, order, start, end);
+        for (std::size_t k=0;k<batch_rows.size();++k) {
+          selected.push_back(order[start + k]);
+          if (!batch_valid[k])
+            continue;
+          information.noalias() += batch_rows[k].J * batch_rows[k].J.transpose();
+          rows.push_back(std::move(batch_rows[k]));
         }
         Eigen::SelfAdjointEigenSolver<M6d> eig(information);
         if (eig.info()==Eigen::Success && eig.eigenvalues()[0]>=dalio_min_eigenvalue_) return true;
@@ -873,10 +893,9 @@ namespace LI2Sup
       // First linearization reuses selection associations; subsequent ones re-associate.
       if (iteration) {
         rows.clear();
-        for (auto index:selected) {
-          Row row; row.source = index;
-          if (associate(state.pose,(*pool)[index],row)) rows.push_back(row);
-        }
+        associate_indices(state.pose, selected, 0, selected.size());
+        for (std::size_t i=0;i<batch_rows.size();++i)
+          if (batch_valid[i]) rows.push_back(std::move(batch_rows[i]));
       }
       M6d geometry=M6d::Zero();
       for (const auto &row:rows) geometry.noalias()+=row.J*row.J.transpose();
@@ -886,10 +905,12 @@ namespace LI2Sup
       if (eig.info()==Eigen::Success && eig.eigenvalues()[0]<dalio_min_eigenvalue_ && selected.size()<pool->size()) {
         selected.resize(pool->size()); std::iota(selected.begin(),selected.end(),0);
         rows.clear(); geometry.setZero();
-        for (auto index:selected) { Row row; row.source = index;
-          if (associate(state.pose,(*pool)[index],row)) {
-            geometry.noalias()+=row.J*row.J.transpose(); rows.push_back(row);
-          }
+        associate_indices(state.pose, selected, 0, selected.size());
+        for (std::size_t i=0;i<batch_rows.size();++i) {
+          if (!batch_valid[i])
+            continue;
+          geometry.noalias() += batch_rows[i].J * batch_rows[i].J.transpose();
+          rows.push_back(std::move(batch_rows[i]));
         }
         eig.compute(geometry);
       }
@@ -928,18 +949,29 @@ namespace LI2Sup
         observation_samples_.assign(pool->size(), ObservationSample{});
       }
       M6d sum=M6d::Zero(); V6d gradient=V6d::Zero();
-      for(const auto &row:rows) {
-        const V6d projected=projector*row.J;
-        const V6d removed=row.J-projected;
-        const double variance=0.001+std::max(0.0,removed.dot(pose_cov*removed));
-        sum.noalias()+=projected*projected.transpose()/variance;
-        gradient.noalias()-=projected*row.residual/variance;
-        if (capture) {
-          observation_samples_[row.source] = ObservationSample{1, row.residual, 1.0 / variance, projected};
-          points_body_v3_[row.source] = row.point;
-          abcd_vec_[row.source] = row.plane;
-          diagnostic_nearest_targets_[row.source] = row.nearest;
+      tbb::enumerable_thread_specific<ThreadACC> tls_acc;
+      tbb::parallel_for(
+        tbb::blocked_range<std::size_t>(0, rows.size()),
+        [&](const tbb::blocked_range<std::size_t> &range) {
+        auto &local_acc = tls_acc.local();
+        for (std::size_t i=range.begin(); i<range.end(); ++i) {
+          const auto &row=rows[i];
+          const V6d projected=projector*row.J;
+          const V6d removed=row.J-projected;
+          const double variance=0.001+std::max(0.0,removed.dot(pose_cov*removed));
+          local_acc.HTVH.noalias()+=projected*projected.transpose()/variance;
+          local_acc.HTVr.noalias()-=projected*row.residual/variance;
+          if (capture) {
+            observation_samples_[row.source] = ObservationSample{1, row.residual, 1.0 / variance, projected};
+            points_body_v3_[row.source] = row.point;
+            abcd_vec_[row.source] = row.plane;
+            diagnostic_nearest_targets_[row.source] = row.nearest;
+          }
         }
+      });
+      for (const auto &local_acc : tls_acc) {
+        sum += local_acc.HTVH;
+        gradient += local_acc.HTVr;
       }
       A=sum.cast<scalar>(); b=gradient.cast<scalar>();
       plane_observation_count_=rows.size();
