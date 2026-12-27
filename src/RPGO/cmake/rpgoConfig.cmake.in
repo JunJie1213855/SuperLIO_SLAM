@@ -1,0 +1,9 @@
+@PACKAGE_INIT@
+include(CMakeFindDependencyMacro)
+find_dependency(Eigen3 NO_MODULE)
+find_dependency(PCL COMPONENTS common io filters kdtree registration features search)
+find_dependency(GTSAM)
+find_dependency(Threads)
+find_dependency(OpenMP)
+include("${CMAKE_CURRENT_LIST_DIR}/rpgoTargets.cmake")
+check_required_components(rpgo)

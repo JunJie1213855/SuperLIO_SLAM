@@ -1,0 +1,23 @@
+# LiLOC School, matches Super-LIO common/liloc.yaml.
+loop_backend_node:
+  ros__parameters:
+    input_mode: topics
+    cloud_topic: /lio/cloud_world
+    odom_topic: /lio/odom
+    cloud_coordinates: odom
+    map_frame_id: map
+    odom_frame_id: world
+    body_frame_id: imu
+    sensor_frame_id: livox_frame
+    body_from_sensor:
+    - 0.04165
+    - 0.02326
+    - -0.0284
+    - 0.0
+    - 0.0
+    - 0.0
+    sync_tolerance_s: 0.05
+    sync_queue_size: 200
+    keyframe_distance_m: 1.5
+    keyframe_angle_deg: 10.0
+    keyframe_max_interval_s: 3.0

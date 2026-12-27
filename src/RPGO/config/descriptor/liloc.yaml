@@ -1,0 +1,20 @@
+# LiLOC School: first five session-A scans span -7.006 to +52.462 degrees.
+loop_backend_node:
+  ros__parameters:
+    descriptor: solid
+    sc_num_rings: 20
+    sc_num_sectors: 60
+    sc_max_radius: 80.0
+    sc_lidar_height: 2.0
+    sc_candidate_count: 10
+    sc_distance_threshold: 0.2
+    solid_num_range: 40
+    solid_num_angle: 60
+    solid_num_height: 32
+    solid_fov_up: 52.6
+    solid_fov_down: -7.1
+    solid_min_range: 1.0
+    solid_max_range: 100.0
+    solid_voxel_size: 0.4
+    solid_candidate_count: 30
+    solid_min_similarity: 0.8

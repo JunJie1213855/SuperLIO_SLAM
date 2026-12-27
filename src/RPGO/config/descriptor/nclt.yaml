@@ -1,0 +1,27 @@
+# For tools/nclt_se3_publisher.py and adapter/se3_lio_nclt.yaml ONLY.
+# Publisher applies F=diag(1,-1,-1) to the raw points. Measured ring medians in
+# the resulting sensor coordinates span -10.67 to +30.67 deg (30 raw scans
+# checked for each of 2012-02-02 and 2012-02-18). Do not copy the nominal
+# HDL-32E +10.67/-30.67 deg bounds without checking the point coordinate frame.
+# Both SC and SOLiD are exported to the Session: preserve 20x60 SC compatibility.
+# 0.99 is a conservative starting similarity gate, not an accuracy/recall optimum.
+# New geometry must be validated over a complete run before relaxing this gate.
+loop_backend_node:
+  ros__parameters:
+    descriptor: solid
+    sc_num_rings: 20
+    sc_num_sectors: 60
+    sc_max_radius: 80.0
+    sc_lidar_height: 5.0
+    sc_candidate_count: 10
+    sc_distance_threshold: 0.2
+    solid_num_range: 40
+    solid_num_angle: 60
+    solid_num_height: 32
+    solid_fov_up: 30.67
+    solid_fov_down: -10.67
+    solid_min_range: 1.0
+    solid_max_range: 100.0
+    solid_voxel_size: 0.5
+    solid_candidate_count: 30
+    solid_min_similarity: 0.85

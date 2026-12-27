@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.18)
+project(rpgo_external_lio_example LANGUAGES C CXX)
+find_package(rpgo CONFIG REQUIRED)
+add_executable(rpgo_external_lio main.cpp)
+target_link_libraries(rpgo_external_lio PRIVATE rpgo::rpgo)

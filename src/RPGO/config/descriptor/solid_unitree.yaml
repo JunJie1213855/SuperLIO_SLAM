@@ -1,0 +1,14 @@
+loop_backend_node:
+  ros__parameters:
+    descriptor: solid
+    # 延续 backend/unitree_slam.yaml 使用的 L1 配置，不代表所有 Unitree LiDAR。
+    solid_num_range: 40
+    solid_num_angle: 60
+    solid_num_height: 32
+    solid_fov_up: 90.0
+    solid_fov_down: 0.0
+    solid_min_range: 0.5
+    solid_max_range: 60.0
+    solid_voxel_size: 0.3
+    solid_candidate_count: 30
+    solid_min_similarity: 0.99

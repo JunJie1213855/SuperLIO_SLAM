@@ -1,0 +1,17 @@
+loop_backend_node:
+  ros__parameters:
+    input_mode: topics  # topics or explicit rpgo/msg/KeyFrame on /rpgo/keyframe_input
+    cloud_topic: /lio/cloud_world
+    odom_topic: /lio/odom
+    cloud_coordinates: odom  # body, odom, sensor
+    map_frame_id: map
+    odom_frame_id: world
+    body_frame_id: imu
+    sensor_frame_id: velodyne
+    # UrbanNav LiDAR pose in the IMU frame, used for sensor-local export and SOLiD.
+    body_from_sensor: [-0.03598, 0.017385, -0.033028, 0.0746322954, -0.2128795945, 0.475991737]
+    sync_tolerance_s: 0.05
+    sync_queue_size: 200
+    keyframe_distance_m: 1.5
+    keyframe_angle_deg: 10.0
+    keyframe_max_interval_s: 3.0

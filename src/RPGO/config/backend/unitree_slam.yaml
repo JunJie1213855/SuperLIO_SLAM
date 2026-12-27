@@ -1,0 +1,37 @@
+loop_backend_node:
+  ros__parameters:
+    # 以下描述子字段保留给旧命令；新命令用 descriptor_config:=<config目录>/descriptor/solid_unitree.yaml。
+    # 独立描述子文件后加载，同名参数覆盖这里的值。
+    descriptor: sc
+    solid_fov_up: 90.0
+    solid_fov_down: 0.0
+    solid_min_range: 0.5
+    solid_max_range: 60.0
+    solid_voxel_size: 0.3
+    graph_solver: "kimera_pcm"  # 在线 PCM3D + iSAM2；isam2 使用 Huber + iSAM2
+    pcm_odom_threshold: -1.0    # negative disables raw-odometry consistency rejection
+    pcm_lc_threshold: 5.0       # Mahalanobis pairwise threshold, not meters/radians
+    keyframe_cloud_voxel_size: 0.2
+    keyframe_cloud_max_points: 30000
+
+    # Pose graph, corrected map, and repeated-loop suppression.
+    loop_min_interval: 20
+    loop_candidate_radius_m: 15.0  # maximum candidate distance in the optimized map frame
+    sc_candidate_count: 10  # eligible ring-key neighbors to compare
+    sc_distance_threshold: 0.13  # strict upper bound on Scan Context distance
+    loop_min_time_separation_s: 30.0  # candidate stamp gap must be strictly greater
+    graph_prior_translation_sigma: 0.001
+    graph_prior_rotation_sigma: 0.001
+    graph_odom_covariance_mode: pose_marginals  # 可选 pose_marginals，缺失时使用上面的标准差
+    graph_odom_translation_sigma: 0.1
+    graph_odom_rotation_sigma: 0.05
+    graph_loop_translation_sigma: 0.2
+    graph_loop_rotation_sigma: 0.1
+    graph_loop_huber_k: 1.345
+    registration_queue_capacity: 2
+    map_publish_stride: 30
+    map_max_keyframes: 2000
+    map_max_points_per_keyframe: 1000
+    map_voxel_size: 0.5
+    path_max_poses: 10000
+    tf_publish_rate_hz: 20.0

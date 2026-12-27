@@ -1,0 +1,37 @@
+loop_backend_node:
+  ros__parameters:
+    # 描述子选项放在 config/descriptor/*.yaml，通过 descriptor_config:= 加载。
+    # 未提供该参数时，仍使用节点默认的 SC 及原有几何设置。
+    enable_loop_closing: true
+    session_dir: ""
+    graph_solver: "kimera_pcm"  # 在线 PCM3D + iSAM2；isam2 使用 Huber + iSAM2
+    pcm_odom_threshold: -1.0    # negative disables raw-odometry consistency rejection
+    pcm_lc_threshold: 5.0       # Mahalanobis pairwise threshold, not meters/radians
+    keyframe_cloud_voxel_size: 0.2
+    keyframe_cloud_max_points: 30000
+
+    # Pose graph, corrected map, and repeated-loop suppression.
+    loop_min_interval: 20
+    loop_candidate_radius_m: 15.0  # maximum candidate distance in the optimized map frame
+    loop_min_time_separation_s: 30.0  # candidate stamp gap must be strictly greater
+    graph_prior_translation_sigma: 0.001
+    graph_prior_rotation_sigma: 0.001
+    graph_odom_translation_sigma: 0.1
+    graph_odom_rotation_sigma: 0.05
+    graph_odom_covariance_mode: fixed  # pose_marginals 使用前端协方差近似计算里程计边权重
+    graph_loop_translation_sigma: 0.2
+    graph_loop_rotation_sigma: 0.1
+    graph_loop_huber_k: 1.345
+    registration_queue_capacity: 2  # pending tasks; overflow evicts oldest detection only
+    map_publish_stride: 30
+    
+    # Export all retained backend keyframes using final PGO poses, independently
+    # of the visualization limits below. Relative paths resolve from launch cwd.
+    save_map_path: "map/optimized_map.pcd"
+    save_map_voxel_size: 0.2  # 0 streams every retained point without voxel fusion
+    save_map_on_shutdown: false
+    map_max_keyframes: 2000
+    map_max_points_per_keyframe: 3000
+    map_voxel_size: 0.2
+    path_max_poses: 10000
+    tf_publish_rate_hz: 20.0

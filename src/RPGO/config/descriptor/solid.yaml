@@ -1,0 +1,13 @@
+loop_backend_node:
+  ros__parameters:
+    descriptor: solid
+    solid_num_range: 40       # R-SOLiD 长度
+    solid_num_angle: 60       # A-SOLiD 长度与 yaw 分辨率
+    solid_num_height: 32
+    solid_fov_up: 2.0         # 度；需按实际 LiDAR 修改
+    solid_fov_down: -24.8
+    solid_min_range: 3.0      # 米
+    solid_max_range: 80.0
+    solid_voxel_size: 0.4     # 米；0 关闭 SOLiD 内部降采样
+    solid_candidate_count: 30
+    solid_min_similarity: 0.99 # 最低相似度，越大越严格

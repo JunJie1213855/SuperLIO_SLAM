@@ -1,0 +1,17 @@
+loop_backend_node:
+  ros__parameters:
+    input_mode: topics  # topics or explicit rpgo/msg/KeyFrame on /rpgo/keyframe_input
+    cloud_topic: /lio/cloud_world
+    odom_topic: /lio/odom
+    cloud_coordinates: odom  # body, odom, sensor
+    map_frame_id: map
+    odom_frame_id: world
+    body_frame_id: imu
+    sensor_frame_id: lidar
+    # T_body_sensor: [x,y,z,roll,pitch,yaw], m/degrees; used only in sensor mode.
+    body_from_sensor: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    sync_tolerance_s: 0.05
+    sync_queue_size: 200
+    keyframe_distance_m: 1.5
+    keyframe_angle_deg: 10.0
+    keyframe_max_interval_s: 3.0

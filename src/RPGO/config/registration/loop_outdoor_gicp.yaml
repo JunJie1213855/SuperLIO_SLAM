@@ -1,0 +1,49 @@
+# Multi-frame GICP settings for Scan Context loop candidates.
+loop_backend_node:
+  ros__parameters:
+    # 粗配准方法可选 kiss_matcher 或 none。none 表示直接精配准。
+    coarse_registration_method: none
+    registration_target_window: past
+    registration_algorithm: "gicp"  # CPU 算法可选 gicp、gicp_st、vgicp
+    registration_device: "cpu"
+    registration_num_threads: 4
+    registration_voxel_resolution_m: 1.0
+
+    # gicp 阈值
+    gicp_correspondence_randomness: 20
+    gicp_max_correspondence_distance_m: 2.0
+    gicp_max_iterations: 40
+
+    # gicp 质量 - 室内室外的质量设置
+    quality_max_inlier_mse_m2: 0.2            # 内点阈值
+    quality_max_refinement_rotation_deg: 180.0 # 细化后的旋转角度阈值
+    quality_max_refinement_translation_m: 8.0  # 细化后的平移距离阈值
+    quality_min_current_frame_overlap: 0.80    # 重叠百分比阈值
+    quality_min_information_ratio: 1.0e-05
+    quality_min_inlier_count: 100
+    quality_min_source_overlap: 0.80
+    quality_nn_radius_m: 1.0
+
+    # 配准相关信息限制
+    registration_max_source_points: 10000
+    registration_max_target_points: 50000
+    registration_min_points: 100
+    registration_soft_budget_ms: 500.0
+    registration_submap_max_duration_s: 6.0
+    registration_submap_max_keyframes: 4
+    registration_submap_max_travel_distance_m: 6.0
+    registration_voxel_size_m: 0.5  # RPGO 组装子图后的预采样体素，单位为米。
+    registration_top_k: 3
+
+    # KISS-Matcher 参数，仅在选择 kiss_matcher 时生效。
+    # 内部体素大小（米），同时决定法向与 FPFH 邻域和内部噪声界。
+    kiss_matcher_voxel_size_m: 0.5
+    # 几何筛选前的特征对应点数上限，增大可能增加耗时。
+    kiss_matcher_max_correspondences: 1000
+
+
+    # KISS-Matcher 粗解验收。精配准覆盖率由 quality_min_*_overlap 单独检查。
+    coarse_residual_threshold_m: 0.6  # 粗解下特征对应点计为内点的最大残差，单位为米。
+    coarse_min_inliers: 6  # 粗解需要的最少内点数。
+    coarse_min_inlier_ratio: 0.05  # 最低内点比例，0.05 表示特征对应点的 5%。
+    coarse_max_inlier_rmse_m: 0.5  # 粗配准内点 RMSE 上限，单位为米。

@@ -1,0 +1,5 @@
+add_library(small_gicp INTERFACE)
+add_library(small_gicp::small_gicp ALIAS small_gicp)
+target_include_directories(small_gicp SYSTEM INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(small_gicp INTERFACE cxx_std_17)
+target_link_libraries(small_gicp INTERFACE Eigen3::Eigen OpenMP::OpenMP_CXX)

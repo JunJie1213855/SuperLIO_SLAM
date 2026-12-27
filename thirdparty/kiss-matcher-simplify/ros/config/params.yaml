@@ -1,0 +1,9 @@
+registration_visualizer:
+  ros__parameters:
+    base_dir: "example-data/"
+    src_pcd_path: "mapscale/KAIST05/Aeva.pcd"
+    tgt_pcd_path: "mapscale/KAIST05/Ouster.pcd"
+    resolution: 2.0
+    moving_rate: 200.0
+    frame_rate: 30.0
+    scale_factor: 1.0

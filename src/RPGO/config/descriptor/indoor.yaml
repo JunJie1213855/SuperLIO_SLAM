@@ -1,0 +1,21 @@
+# Unitree L1 室内 描述子配置；SC/SOLiD 参数同时保存。
+# descriptor:=sc 可仅切换在线算法，继续使用本场景的两套参数。
+loop_backend_node:
+  ros__parameters:
+    descriptor: solid
+    sc_num_rings: 20
+    sc_num_sectors: 60
+    sc_max_radius: 80.0
+    sc_lidar_height: 2.0
+    sc_candidate_count: 10
+    sc_distance_threshold: 0.1  # 距离必须小于此值；室内更小、更严格
+    solid_num_range: 40
+    solid_num_angle: 60
+    solid_num_height: 32
+    solid_fov_up: 90.0  # 按本数据集传感器设置，不是所有室内/室外 LiDAR 的通用标定
+    solid_fov_down: 0.0
+    solid_min_range: 0.5
+    solid_max_range: 60.0
+    solid_voxel_size: 0.3
+    solid_candidate_count: 30
+    solid_min_similarity: 0.99  # 相似度必须不低于此值；室内更高、更严格

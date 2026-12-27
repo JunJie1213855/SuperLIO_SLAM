@@ -1,0 +1,52 @@
+# UrbanNav Velodyne. LiDAR-to-IMU calibration matches the SE(3)-LIO UrbanNav profile.
+/**:
+  ros__parameters:
+    lio.map.save_map: false
+    lio.map.if_filter: true
+    lio.map.save_map_dir: "map"
+    lio.map.map_name: "map.pcd"
+    lio.map.ds_size: 0.25
+    lio.map.save_interval: 500
+
+    lio.ros.lidar_topic: "/velodyne_points"
+    lio.ros.imu_topic: "/imu/data"
+
+    lio.sensor.lidar_type: 4  # VELO32; VELO16 is 3
+    lio.sensor.blind: 2.0
+    lio.sensor.maxrange: 60.0
+    lio.sensor.filter_rate: 3
+    lio.sensor.enable_downsample: true
+    lio.downsample.mode: fixed  # fixed / adaptive (GenZ-LIO)
+    lio.sensor.voxel_fliter_size: 0.5
+    lio.sensor.gravity_norm: 9.810
+    lio.sensor.imu_type: 1
+    lio.sensor.imu_na: 0.1
+    lio.sensor.imu_ng: 0.1
+    lio.sensor.imu_nba: 0.0001
+    lio.sensor.imu_nbg: 0.0001
+
+    # Translation followed by the rotation matrix in column-major order.
+    lio.extrinsic.lidar_imu: [-0.03598, 0.017385, -0.033028,
+                              0.999958589861, 0.008307470122, 0.003715441286,
+                              -0.008312359903, 0.999964603366, 0.001302569924,
+                              -0.003704488711, -0.001333400069, 0.999992249374]
+    lio.extrinsic.odom_robo: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+    lio.hash_map.hash_capacity: 2000000
+    lio.hash_map.vox_resolution: 0.5
+
+    lio.kf.kf_type: 0
+    lio.kf.kf_max_iterations: 4
+    lio.kf.kf_align_gravity: true
+    lio.kf.kf_quit_eps: 0.001
+
+    lio.output.robot: true
+    lio.output.plan_env_world: false
+    lio.output.plan_env_body: false
+    lio.output.ml_map: false
+    lio.output.planner: false
+    lio.output.map: true
+    lio.output.dense: true
+    lio.output.pub_step: 1
+
+    lio.eva.timer: true

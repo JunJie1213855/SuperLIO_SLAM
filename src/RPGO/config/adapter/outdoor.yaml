@@ -1,0 +1,23 @@
+# SE(3)-LIO + UrbanNav 室外 的前端接口模板。
+# 外参属于传感器/数据集；Super-LIO 请使用已有 superlio_*.yaml 适配文件。
+loop_backend_node:
+  ros__parameters:
+    input_mode: topics
+    odom_topic: /local/odometry
+    cloud_topic: /local/cloud_registered_body
+    cloud_coordinates: body
+    map_frame_id: map
+    odom_frame_id: world
+    body_frame_id: base_link
+    body_from_sensor:  # [x,y,z,roll,pitch,yaw]，米/度；沿用对应数据集已配置外参
+    - -0.03598
+    - 0.017385
+    - -0.033028
+    - 0.0746322954
+    - -0.2128795945
+    - 0.475991737
+    sync_tolerance_s: 0.05
+    sync_queue_size: 200
+    keyframe_distance_m: 1.5
+    keyframe_angle_deg: 10.0
+    keyframe_max_interval_s: 3.0

@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>rpgo</name><version>0.1.0</version>
+  <description>Frontend-independent SC/SOLiD retrieval, session export, small_gicp and Kimera PCM3D/LM or iSAM2 loop optimization.</description>
+  <maintainer email="maintainer@example.com">RPGO maintainers</maintainer>
+  <license>GPL-3.0-or-later</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>rosidl_default_generators</buildtool_depend>
+  <depend>rclcpp</depend><depend>std_msgs</depend><depend>std_srvs</depend>
+  <depend>sensor_msgs</depend><depend>geometry_msgs</depend><depend>nav_msgs</depend>
+  <depend>visualization_msgs</depend><depend>tf2_ros</depend><depend>pcl_conversions</depend>
+  <depend>yaml-cpp</depend><depend>eigen3_cmake_module</depend><depend>libpcl-all-dev</depend><depend>libgtsam-dev</depend>
+  <exec_depend>rosidl_default_runtime</exec_depend><exec_depend>launch_ros</exec_depend><exec_depend>rviz2</exec_depend>
+  <member_of_group>rosidl_interface_packages</member_of_group>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

@@ -1,0 +1,18 @@
+# SE(3)-LIO Livox Avia / LTAOM input contract.
+loop_backend_node:
+  ros__parameters:
+    input_mode: topics
+    odom_topic: /local/odometry
+    cloud_topic: /local/cloud_registered_body
+    cloud_coordinates: body
+    map_frame_id: map
+    odom_frame_id: world
+    body_frame_id: base_link
+    # T_imu_lidar, meters and RPY degrees. Input clouds are already in body;
+    # this is used only for sensor-local export and descriptor extraction.
+    body_from_sensor: [-0.5165, 0.02326, -0.0284, 0.0, 0.0, 0.0]
+    sync_tolerance_s: 0.05
+    sync_queue_size: 200
+    keyframe_distance_m: 1.5
+    keyframe_angle_deg: 10.0
+    keyframe_max_interval_s: 3.0

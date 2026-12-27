@@ -1,0 +1,32 @@
+# Run colcon from the workspace root. colcon-defaults reads this file
+# automatically; no shell aliases or per-terminal environment scripts are used.
+# Package-specific OpenLMM plugin selection lives in colcon.meta.
+build:
+  base-paths: &workspace_paths
+    - src
+
+  # Optional ROS packages. Pass an empty --packages-skip to build them.
+  packages-skip:
+    - solid_ros
+    - scancontext_ros2
+    - kiss_icp
+
+  symlink-install: true
+  cmake-args:
+    - -DCMAKE_BUILD_TYPE=Release
+    # All GTSAM consumers must use the same headers and library ABI.
+    - -DGTSAM_DIR=/usr/local/lib/cmake/GTSAM
+    - -DGTSAM_UNSTABLE_DIR=/usr/local/lib/cmake/GTSAM_UNSTABLE
+    - -UGTSAM_INCLUDE_DIR
+    # Keep the linked dependency locations in installed executables as well.
+    # DT_RPATH also protects ros2 run from an older underlay's LD_LIBRARY_PATH.
+    - -DCMAKE_INSTALL_RPATH_USE_LINK_PATH=ON
+    - -DCMAKE_INSTALL_RPATH=/usr/local/lib
+    - -DCMAKE_EXE_LINKER_FLAGS=-Wl,--disable-new-dtags
+    - -DCMAKE_SHARED_LINKER_FLAGS=-Wl,--disable-new-dtags
+
+list:
+  base-paths: *workspace_paths
+
+test:
+  base-paths: *workspace_paths

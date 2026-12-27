@@ -1,0 +1,84 @@
+# ROS 2 / colcon build outputs
+/build/
+/install/
+/log/
+
+# CMake and compiler artifacts
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+Makefile
+*.o
+*.a
+*.so
+*.so.*
+/tools/glim_graph_writer
+
+# Python caches and local virtual environments
+.venv/
+venv/
+*.egg-info/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# IDE and local environment
+.vscode/
+.idea/
+.cache/
+*.swp
+*.swo
+.DS_Store
+
+# ROS bags and generated mapping data (keep datasets/results out of Git)
+*.bag
+*.db3
+*.db3-shm
+*.db3-wal
+*.bag.active
+*.mcap
+*.pcd
+*.ply
+*.las
+*.laz
+*.posegraph
+*.g2o
+*.bin
+
+# Common generated export/dump directories
+*_result/
+*_export/
+*_dump/
+dump_*/
+maps/
+# Runtime logs
+*.log
+logs/
+
+# Independent build verification and generated results
+/build_standalone/
+/install_standalone/
+/log_standalone/
+/results/
+/diagnostics/
+
+# Tests: keep C++/Python sources and test configuration in Git.
+# Write local reports/artifacts into these directories instead of the source tree.
+/test_results/
+/src/Location/SuperLIO/test/results/
+/src/Location/SuperLIO/test/output/
+/src/Location/SuperLIO/test/artifacts/
+/tools/play_r3live.py
+# CTest / coverage output
+Testing/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.gcda
+*.gcno
+*.gcov
+*.profraw
+*.profdata

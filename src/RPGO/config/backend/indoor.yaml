@@ -1,0 +1,31 @@
+# RPGO indoor：公共回环筛选、图优化与地图输出；配套同名的另外三类配置。
+loop_backend_node:
+  ros__parameters:
+    enable_loop_closing: true
+    session_dir: ''
+    graph_solver: kimera_pcm
+    pcm_odom_threshold: -1.0
+    pcm_lc_threshold: 5.0  # PCM Mahalanobis 门槛，保持原值，不是米
+    keyframe_cloud_voxel_size: 0.2
+    keyframe_cloud_max_points: 30000
+    loop_min_interval: 20
+    loop_candidate_radius_m: 10.0  # 优化地图坐标系中的候选距离上限，米
+    loop_min_time_separation_s: 30.0
+    graph_prior_translation_sigma: 0.001
+    graph_prior_rotation_sigma: 0.001
+    graph_odom_translation_sigma: 0.1
+    graph_odom_rotation_sigma: 0.05
+    graph_odom_covariance_mode: fixed  # 可选 pose_marginals，缺失时使用上面的标准差
+    graph_loop_translation_sigma: 0.2
+    graph_loop_rotation_sigma: 0.1
+    graph_loop_huber_k: 1.345
+    registration_queue_capacity: 2
+    map_publish_stride: 30
+    save_map_path: map/optimized_map.pcd
+    save_map_voxel_size: 0.2
+    save_map_on_shutdown: false
+    map_max_keyframes: 2000
+    map_max_points_per_keyframe: 1000
+    map_voxel_size: 0.5
+    path_max_poses: 10000
+    tf_publish_rate_hz: 20.0

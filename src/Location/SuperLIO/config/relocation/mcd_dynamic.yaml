@@ -1,0 +1,69 @@
+# MCD Ouster raw IMU, moving-start LiDAR/IMU initialization.
+relocation_node:
+  ros__parameters:
+    window_size: 20  # Recent tracked point-cloud frames, fixed local coordinates.
+    registration_algorithm: gicp
+    registration_device: cpu
+    registration_num_threads: 2
+    registration_voxel_resolution_m: 1.0
+    lio.map.save_map: false
+    lio.relocation.update_map: false
+    relocation.map_path: ''
+    relocation.reference_session: ''
+    relocation.session_candidates: 4
+    relocation.session_crop_radius_m: 45.0
+    relocation.reference_map_voxel_size_m: 0.3
+    relocation.debug_snapshot_dir: ''
+    relocation.visualize_local_map: true
+    relocation.visualize_reference_before_alignment: true
+    relocation.local_map_visualization_interval_s: 0.5
+    relocation.local_map_visualization_max_points: 200000
+    relocation.registration_min_frames: 5
+    relocation.registration_interval_s: 1.0
+    relocation.local_min_plane_points: 30
+    relocation.imu_initialization_mode: dynamic
+    relocation.initial_gyro_bias_rad_s:
+    - 0.0
+    - 0.0
+    - 0.0
+    relocation.initial_accel_bias_m_s2:
+    - 0.0
+    - 0.0
+    - 0.0
+    relocation.initial_velocity_local_m_s:
+    - 0.0
+    - 0.0
+    - 0.0
+    relocation.imu_init_samples: 50
+    relocation.imu_init_duration_s: 0.3
+    relocation.imu_max_gyro_rad_s: 0.05
+    relocation.imu_max_gyro_std: 0.02
+    relocation.imu_max_accel_std: 0.5
+    relocation.max_gravity_angle_deg: 10.0
+    relocation.registration_position_sigma_m: 0.2
+    relocation.registration_rotation_sigma_deg: 2.0
+    coarse_registration_method: kiss_matcher
+    kiss_matcher_voxel_size_m: 0.5
+    kiss_matcher_max_correspondences: 1000
+    registration_voxel_size_m: 0.3
+    registration_min_points: 100
+    registration_max_source_points: 1000000
+    registration_max_target_points: 5000000
+    coarse_residual_threshold_m: 0.6
+    coarse_min_inliers: 3
+    coarse_min_inlier_ratio: 0.01
+    coarse_max_inlier_rmse_m: 0.4
+    gicp_max_iterations: 40
+    gicp_correspondence_randomness: 20
+    gicp_max_correspondence_distance_m: 2.0
+    quality_nn_radius_m: 1.0
+    quality_min_source_overlap: 0.5
+    quality_min_current_frame_overlap: 0.5
+    quality_min_inlier_count: 100
+    quality_max_inlier_mse_m2: 0.3
+    quality_min_information_ratio: 1.0e-05
+    quality_max_refinement_translation_m: 10000000000000.0
+    quality_max_refinement_rotation_deg: 180.0
+    relocation.dynamic_init_duration_s: 3.0
+    relocation.dynamic_init_min_frames: 12
+    relocation.dynamic_init_voxel_m: 0.5

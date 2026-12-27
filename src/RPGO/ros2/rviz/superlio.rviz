@@ -1,0 +1,118 @@
+# SuperLIO + RPGO visualization.
+# Frontend topics (SuperLIO): /lio/odom (world -> imu), /lio/path,
+# /lio/cloud_world (accumulated, world), /lio/cloud_world_dense, /lio/local_map (world).
+# Backend topics (RPGO): /lio_slam/map, /lio_slam/path, /lio_slam/loop_markers (map).
+# Fixed frame is map; RPGO publishes map -> world and SuperLIO world -> imu.
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ''
+  Global Options:
+    Fixed Frame: map
+    Background Color: 36; 31; 49
+    Frame Rate: 20
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Cell Size: 10
+      Plane Cell Count: 30
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: true
+    # ---- RPGO backend outputs (optimized, map frame) ----
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Optimized map
+      Enabled: true
+      Color Transformer: AxisColor
+      Axis: Z
+      Position Transformer: XYZ
+      Style: Points
+      Size (Pixels): 2
+      Decay Time: 0
+      Topic:
+        Value: /lio_slam/map
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Depth: 1
+    - Class: rviz_default_plugins/Path
+      Name: Optimized trajectory
+      Enabled: true
+      Color: 255; 180; 0
+      Line Style: Lines
+      Line Width: 0.1
+      Topic:
+        Value: /lio_slam/path
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Depth: 1
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Accepted loops
+      Enabled: true
+      Topic:
+        Value: /lio_slam/loop_markers
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Depth: 1
+    # ---- SuperLIO frontend outputs (continuous, world frame) ----
+    - Class: rviz_default_plugins/PointCloud2
+      Name: LIO local map
+      Enabled: true
+      Color Transformer: AxisColor
+      Axis: Z
+      Position Transformer: XYZ
+      Style: Points
+      Size (Pixels): 3
+      Decay Time: 0
+      Topic:
+        Value: /lio/local_map
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 1
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Accumulated world cloud
+      Enabled: true
+      Color Transformer: Intensity
+      Position Transformer: XYZ
+      Style: Points
+      Size (Pixels): 2
+      Decay Time: 0
+      Topic:
+        Value: /lio/cloud_world
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 5
+    - Class: rviz_default_plugins/Path
+      Name: LIO trajectory
+      Enabled: true
+      Color: 30; 220; 80
+      Line Style: Lines
+      Line Width: 0.05
+      Topic:
+        Value: /lio/path
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 1
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Select
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 100
+      Pitch: 1.1
+      Yaw: 0.5
+      Target Frame: <Fixed Frame>
+Window Geometry:
+  Width: 1440
+  Height: 900

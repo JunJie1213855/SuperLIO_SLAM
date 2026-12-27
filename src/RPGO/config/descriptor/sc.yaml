@@ -1,0 +1,10 @@
+loop_backend_node:
+  ros__parameters:
+    descriptor: sc
+    # 分箱数也用于 Session/SCDs；当前兼容格式为 20×60。
+    sc_num_rings: 20
+    sc_num_sectors: 60
+    sc_max_radius: 80.0       # 米
+    sc_lidar_height: 2.0      # 叠加到传感器系点高度上的偏移，米
+    sc_candidate_count: 10
+    sc_distance_threshold: 0.13 # 严格距离上限，越小越严格

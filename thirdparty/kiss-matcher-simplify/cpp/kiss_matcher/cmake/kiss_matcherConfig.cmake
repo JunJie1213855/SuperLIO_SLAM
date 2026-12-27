@@ -1,0 +1,8 @@
+include(CMakeFindDependencyMacro)
+list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}")
+find_dependency(Eigen3 3.3 NO_MODULE)
+find_dependency(TBB)
+find_dependency(OpenMP)
+find_dependency(robin CONFIG)
+find_dependency(flann)
+include("${CMAKE_CURRENT_LIST_DIR}/kiss_matcherTargets.cmake")

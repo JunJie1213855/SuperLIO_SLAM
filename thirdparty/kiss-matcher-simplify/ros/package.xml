@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>kiss_matcher_ros</name>
+  <version>0.1.0</version>
+  <description>C++ coarse point cloud registration and ROS 2 visualization</description>
+  <maintainer email="shapelim@mit.edu">Hyungtae Lim</maintainer>
+  <maintainer email="ted97k@kaist.ac.kr">Daebeom Kim</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>pcl_conversions</depend>
+  <depend>eigen</depend>
+  <depend>libpcl-all-dev</depend>
+  <depend>libtbb-dev</depend>
+  <depend>libflann-dev</depend>
+  <depend>liblz4-dev</depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>
