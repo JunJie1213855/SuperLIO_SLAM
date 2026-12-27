@@ -175,7 +175,7 @@ class LioFrontend {
   ESKF filter_;
 
   // 当前跟踪地图：初始为局部地图，重定位接管后为参考地图
-  LocalVoxelMap::Ptr map_;
+  LocalVoxelMap::Ptr map_; //  LocalVoxelMap 是 OctVoxMap 的别名
 
   // 点到面观测模型，持有本帧观测工作区
   PlaneObservationModel observations_;

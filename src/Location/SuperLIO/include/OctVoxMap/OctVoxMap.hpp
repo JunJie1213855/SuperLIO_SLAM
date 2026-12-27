@@ -210,6 +210,7 @@ class OctVox {
 
   // 八个子体素的点数量计数，0 表示未初始化
   std::array<uint8_t, 8> counts_;
+
   // 八个子体素当前保存的均值点
   std::array<Point, 8> points_;
 };
