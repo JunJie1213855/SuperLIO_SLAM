@@ -347,3 +347,12 @@ ros2 bag play /home/ros/dataset/MCD/ntu_day_10_os1_128 \
 - 在线指标查看器：[online_view_metrics.py](../../tools/online_view_metrics.py)、[metrics.yaml](../../tools/configs/metrics.yaml)
 - UrbanNav 结果：[urbannav_parallel_summary.md](../../test_results/superlio_timing/urbannav_parallel_summary.md)
 - MCD 结果：[summary.md](../../test_results/mcd_eval/summary.md)、[summary.csv](../../test_results/mcd_eval/summary.csv)
+
+## 10. 自适应采样测量
+
+默认自适应采样下，MCD 白天和夜间两条序列的 DA-LIO 开关对比见
+[自适应采样下的 DA-LIO 对比测量](da_lio_adaptive_mcd.md)。
+DA-LIO 固定开启时，自适应滤波关闭/开启的对比见
+[DA-LIO 开启时自适应滤波关闭/开启对比](da_lio_adaptive_filter_compare.md)。
+自适应采样、逐批次与退化抑制全部开启时，RPGO 关闭/开启的对比见
+[自适应滤波 + DA-LIO + RPGO 开启/关闭对比](da_lio_rpgo_compare.md)。

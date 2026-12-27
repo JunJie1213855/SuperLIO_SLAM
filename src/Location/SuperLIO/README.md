@@ -95,6 +95,8 @@ VN100 body 真值变换到同一个 Ouster IMU 坐标系；`spline.csv` 的控�
 
 实验性 DA-LIO 使用 [mcd_ouster_dalio.yaml](config/common/mcd_ouster_dalio.yaml)。
 它与固定 MCD 配置相同，仅打开 `lio.dalio.enable`，当前阈值为 30、批大小为 256。
+自适应采样与 DA-LIO 同时开启时使用
+[mcd_ouster_adaptive_dalio.yaml](config/common/mcd_ouster_adaptive_dalio.yaml)。
 
 传感器配置支持 Livox、Velodyne、Robosense、Unitree 等。点云逐点时间、IMU 同步和 LiDAR/IMU 外参应正确。启动需短暂静止或低动态初始化。
 
