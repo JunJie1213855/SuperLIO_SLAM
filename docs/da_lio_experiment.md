@@ -356,3 +356,7 @@ DA-LIO 固定开启时，自适应滤波关闭/开启的对比见
 [DA-LIO 开启时自适应滤波关闭/开启对比](da_lio_adaptive_filter_compare.md)。
 自适应采样、逐批次与退化抑制全部开启时，RPGO 关闭/开启的对比见
 [自适应滤波 + DA-LIO + RPGO 开启/关闭对比](da_lio_rpgo_compare.md)。
+默认自适应关闭、RPGO 关闭时，原始 Super-LIO 与 Super-LIO + DA-LIO 的对比见
+[原始 Super-LIO 与 DA-LIO 对比](da_lio_fixed_compare.md)。
+原始、自适应滤波、DA-LIO 四种组合的统一对比见
+[Super-LIO 组合对比](superlio_combination_compare.md)。
