@@ -40,8 +40,11 @@ namespace LI2Sup {
 template <int K, typename Point>
 class KNNHeap {
  public:
+  // ==================== 核心 API ====================
+  /*! 构造空的近邻候选堆并清空距离数组。 */
   KNNHeap() : count(0), worst_(0), max_dist2_(0.0f) { memset(dist2_, 0, sizeof(dist2_)); }
 
+  /*! 清空候选计数、最远项索引及距离缓存。 */
   void reset() {
     count = 0;
     worst_ = 0;
@@ -49,12 +52,26 @@ class KNNHeap {
     memset(dist2_, 0, sizeof(dist2_));
   }
 
+ public:
+  // ==================== 核心成员 ====================
+  // 已插入的有效候选数，范围为 [0, K]
   uint8_t count;
+  // 当前最远候选在 points_/dist2_ 中的下标，堆满后维护
   uint8_t worst_;
+  // 当前最远候选的距离平方；空堆时为 0
   float max_dist2_;
+  // 各候选到查询点的距离平方，与 points_ 同下标且不保证有序
   float dist2_[K];
+  // 各候选点在当前参考系中的坐标，与 dist2_ 同下标
   std::array<Point, K> points_;
 
+ public:
+  // ==================== 核心 API ====================
+  /*! 尝试插入一个候选点；未满时直接插入，已满时仅替换更远的当前最远项。
+   * @param dist2 候选点到查询点的距离平方
+   * @param pt 候选点坐标
+   * @note 已满时的最远项展开更新实现要求 K=5。
+   */
   inline void try_insert(float dist2, const Point& pt) {
     const bool not_full = (count < K);
     const bool should_insert = not_full || (dist2 < max_dist2_);
@@ -78,6 +95,8 @@ class KNNHeap {
   }
 
  private:
+  // ==================== 内部 API ====================
+  /*! 扫描 K=5 个候选，重新确定最远项下标及其距离平方。 */
   inline void update_worst_unrolled() {
     float d0 = dist2_[0], d1 = dist2_[1], d2 = dist2_[2], d3 = dist2_[3], d4 = dist2_[4];
 
@@ -95,6 +114,7 @@ class KNNHeap {
   }
 
  public:
+  /*! 返回当前最远候选的距离平方。 */
   inline float max_dist2() const { return max_dist2_; }
 };
 
@@ -121,7 +141,11 @@ class KNNHeap {
 template <typename Point>
 class OctVox {
  public:
-  // 初始化
+  // ==================== 核心 API ====================
+  /*! 用第一个点初始化指定子体素，其余七个子体素保持未初始化。
+   * @param pt 第一个点的坐标
+   * @param local_idx 子体素局部编号，范围 [0, 7]
+   */
   OctVox(const Point& pt, uint8_t local_idx) {
     // 初始化，设置初始化掩膜
     counts_.fill(UNINIT_MASK);
@@ -131,8 +155,14 @@ class OctVox {
     counts_[local_idx] = 1;
   }
 
+  /*! 释放体素几何存储；无动态成员。 */
   ~OctVox() {}
 
+  /*! 向指定子体素融合一个点，并更新在线均值。
+   * @param pt 当前参考系中的新点
+   * @param local_idx 子体素局部编号，范围 [0, 7]
+   * @note 已满 20 点，或新点距当前均值超过 0.1 m 时忽略该点。
+   */
   void AddPoint(const Point& pt, uint8_t local_idx) {
     uint8_t& count = counts_[local_idx];
     Point& stored_point = points_[local_idx];
@@ -155,6 +185,11 @@ class OctVox {
     ++count;
   }
 
+  /*! 读取指定子体素的均值点。
+   * @param local_idx 子体素局部编号，范围 [0, 7]
+   * @param pt 输出子体素的当前均值点
+   * @return 该子体素已初始化时返回 true；未初始化时不修改 pt 并返回 false
+   */
   bool getPoint(const uint8_t local_idx, Point& pt) const {
     // 如果只是掩膜，则未找到
     if (counts_[local_idx] == UNINIT_MASK)
@@ -164,13 +199,19 @@ class OctVox {
     return true;
   }
 
+ public:
+  // ==================== 核心常量与成员 ====================
+  // 子体素未初始化时的计数值
   static constexpr uint8_t UNINIT_MASK = 0x00;
+  // 单个子体素参与均值融合的最大点数
   static constexpr uint8_t MAX_POINTS_PER_SUBVOXEL = 20;
-  static constexpr double DISTANCE_THRESHOLD_SQ = 0.1 * 0.1;  // 距离阈值
+  // 新点与当前均值的最大允许距离平方，对应 0.1 m
+  static constexpr double DISTANCE_THRESHOLD_SQ = 0.1 * 0.1;
 
-  // 体素信息
-  std::array<uint8_t, 8> counts_;  // 八个子体素的点数量计数
-  std::array<Point, 8> points_;    // 八个子体素的均值点
+  // 八个子体素的点数量计数，0 表示未初始化
+  std::array<uint8_t, 8> counts_;
+  // 八个子体素当前保存的均值点
+  std::array<Point, 8> points_;
 };
 
 /**
@@ -232,7 +273,9 @@ class OctVoxMap {
     }
   };
 
+  // ==================== 核心 API ====================
   // 初始化
+  /*! 构造默认分辨率和容量的地图，并预计算近邻分组搜索表。 */
   OctVoxMap() {
     // 记录近邻点云搜索点的七十点
     flat_search_ptrs_.reserve(flat_search_order_offsets.size());
@@ -243,11 +286,15 @@ class OctVoxMap {
     group_idx_max_ = flat_search_order_offsets.size() - 1;
   }
 
+  /*! 释放根体素链表及哈希索引。 */
   ~OctVoxMap() {
     grids_.clear();
     data_.clear();
   }
 
+  /*! 以指定根体素尺度和容量构造地图。
+   * @param options 根体素边长（米）与根体素容量上限
+   */
   OctVoxMap(Options options) {
     SetOptions(options);
     std::cout << " ---> OctVoxMap init. Resolution: " << resolution_ << " Capacity: " << capacity_
@@ -260,7 +307,7 @@ class OctVoxMap {
     group_idx_max_ = flat_search_order_offsets.size() - 1;
   }
 
-  // 设置参数
+  /*! 设置根体素与子体素分辨率及容量；分辨率应在清空或重建地图时修改。 */
   void SetOptions(const Options& options) {
     resolution_ = options.resolution;
     capacity_ = options.capacity;
@@ -269,18 +316,43 @@ class OctVoxMap {
     sub_inv_resolution_ = 1.0 / sub_resolution_;
   }
 
+  /*! 将一组参考系点插入地图，并按容量淘汰最久未访问的根体素。
+   * @param cloud_world 待插入点云；必须与后续查询处于同一参考系
+   * @note 点按 resolution/2 的八个子体素聚合；每个子体素最多融合 20 点，
+   *       距当前均值超过 0.1 m 的点不会融合。
+   */
   void insert(const Points& cloud_world);
+  /*! 向标准输出打印当前根体素数量和容量。 */
   void printInfo() const;
+  /*! 导出所有已初始化子体素的均值点为扁平 x,y,z 数组。
+   * @param output 输出向量，调用时会被清空并写入 3 的倍数个 float
+   */
   void getMap(std::vector<float>&) const;
+  /*! 用扁平 x,y,z 数组重建地图内容，并在随后若干次插入中暂缓写入。
+   * @param input 新地图点坐标；为空时直接返回、不改动地图
+   */
   void resetMap(const std::vector<float>&);
+  /*! 清空几何内容和哈希索引，但保留配置与搜索表。 */
   void clear();
 
+  /*! 查询给定点最接近的至多五个已初始化子体素点。
+   * @param point 当前参考系中的查询点
+   * @param top_K 候选堆；调用前应 reset() 或为新对象，结果直接写入该堆
+   * @note 按预计算 HKNN 邻域分组搜索，候选堆已满且距离满足下界时提前终止。
+   */
   void getTopK(const Point& point, KNNHeapType& top_K) const;
 
+  /*! 使用 19 个相邻根体素穷举近邻，作为 getTopK() 的另一查询路径。
+   * @param point 当前参考系中的查询点
+   * @param top_K 候选堆；调用前应 reset() 或为新对象
+   * @note 与 getTopK() 互为不同的邻域搜索策略，无 HKNN 分组早停。
+   */
   void getTopK_VN(const Point& point, KNNHeapType& top_K) const;
 
+  /*! 恢复完整的 HKNN 近邻分组搜索范围，供每轮观测查询前调用。 */
   void reset_max_group() { group_idx_max_ = flat_search_order_offsets.size() - 1; }
 
+  /*! 缩小 HKNN 分组搜索范围，最小保留前五组。 */
   void decrease_max_group() {
     if (group_idx_max_ > 4)
       group_idx_max_--;
@@ -299,16 +371,24 @@ class OctVoxMap {
   // }
 
  private:
+  // ==================== 核心成员 ====================
+  // 根体素边长（米），每个根体素划分为 2x2x2 个子体素
   float resolution_ = 0.5;
+  // 根体素边长的倒数，用于整数索引换算
   float inv_resolution_ = 1.0;
+  // 子体素边长，等于根体素边长的一半
   float sub_resolution_ = 0.25;
+  // 子体素边长的倒数，用于取整得到子体素索引
   float sub_inv_resolution_ = 4.0;
+  // 根体素数量上限，超出后淘汰链表尾部最久未访问的项
   std::size_t capacity_ = 1000000;
 
+  // resetMap() 后暂缓 insert() 的冷却标志
   bool reset_map_ = false;
+  // 冷却期间还需跳过的 insert() 次数
   int reset_map_count_ = 0;
 
-  // 三维 19 邻域
+  // getTopK_VN() 使用的三维 19 邻域根体素整数偏移
   const KEY nearby_grids_[19] = {KEY(0, 0, 0),  KEY(-1, -1, 0), KEY(-1, 0, 0), KEY(-1, 1, 0),
                                  KEY(0, -1, 0), KEY(0, 1, 0),   KEY(1, -1, 0), KEY(1, 0, 0),
                                  KEY(1, 1, 0),  KEY(0, 0, -1),  KEY(1, 0, -1), KEY(-1, 0, -1),
@@ -342,12 +422,14 @@ class OctVoxMap {
   using DATA_LIST = std::list<std::pair<KEY, OctVoxType>>;
   using DATA_ITER = typename DATA_LIST::iterator;
 
+  // 根体素链表，新插入或更新的项移到 front，back 为淘汰候选
   DATA_LIST data_;
-  // 比 std::unordered_map 更加高效的数据结构，缓存亲和性更好
+  // 根体素整数键到 data_ 节点的哈希索引（比 std::unordered_map 缓存亲和性更好）
   tsl::robin_map<KEY, DATA_ITER, HASH_VEC> grids_;
 
-  // 近邻访问缓存
+  // 扁平化预计算的分组搜索表，保存 HKNN 搜索顺序中各分组的起止指针
   std::vector<uint8_t*> flat_search_ptrs_;
+  // 当前允许搜索的最大 HKNN 分组索引，供提前终止
   int group_idx_max_;
 };
 

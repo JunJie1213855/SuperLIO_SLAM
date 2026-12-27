@@ -51,9 +51,22 @@ struct RelocationCandidate {
  */
 class RelocationSession {
  public:
+  // ==================== 核心 API ====================
+  /*! 从 Session 目录加载 SOLiD 描述子、优化位姿与配置。
+   * @param directory 包含 session.yaml、optimized_poses.txt、SOLiDs 和 Scans 的目录
+   * @throws std::runtime_error 会话不完整、格式或坐标系约定错误、位姿/描述子无效时抛出
+   */
   explicit RelocationSession(const std::filesystem::path& directory);
+  /*! 释放私有检索索引；Data 在本头文件外定义。 */
   ~RelocationSession();
+  /*! 返回已加载的参考关键帧数量。 */
   std::size_t size() const;
+  /*! 在参考关键帧中检索与输入扫描相似的地点候选。
+   * @param sensor_scan 传感器系查询扫描
+   * @param limit 最多返回的候选数量，0 表示不检索
+   * @param separation 候选之间的最小位置间隔，单位米，用于空间去重
+   * @return 按描述子相似度从高到低排列的候选；无有效描述子时为空
+   */
   std::vector<RelocationCandidate> retrieve(const RegistrationCloud& sensor_scan, std::size_t limit,
                                             double separation) const;
 
@@ -73,6 +86,8 @@ class RelocationSession {
    * @endcode
    */
   struct Data;
+  // ==================== 核心成员 ====================
+  // 私有索引实现：SOLiD 提取器、关键帧位姿、描述子和扫描路径
   std::unique_ptr<Data> data_;
 };
 }  // namespace super_lio_slam

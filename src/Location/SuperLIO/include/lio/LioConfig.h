@@ -27,13 +27,22 @@ namespace LI2Sup {
  * @endcode
  */
 struct SensorConfig {
+  // ==================== 核心成员 ====================
+  // 雷达读取器类型编号，对应 LID_TYPE 枚举
   int lidar_type = 1;
+  // 不支持 Ouster 固定纳秒语义的雷达点时间单位：0=秒、1=毫秒、2=微秒、3=纳秒
   int timestamp_unit = 0;
+  // 点云抽稀步长，每隔 filter_rate 个原始点取一个
   int filter_rate = 1;
+  // 最近有效距离的平方，单位 m²
   double blind_squared = 0.0;
+  // 最远有效距离的平方，单位 m²
   double max_range_squared = 10000.0;
+  // 当地重力模长，单位 m/s²
   double gravity = ESKF::kDefaultGravity;
+  // Ouster 消息头时间是否为扫描结束时刻
   bool ouster_stamp_at_end = false;
+  // Ouster 单次扫描周期，单位秒，用于把结束时刻换算为起始时刻
   double scan_period_s = 0.1;
 };
 
@@ -55,8 +64,12 @@ struct SensorConfig {
  * @endcode
  */
 struct ExtrinsicConfig {
+  // ==================== 核心成员 ====================
+  // LiDAR 到 IMU 的外参 T_I_L，用于把雷达系点变换到 IMU 系
   BASIC::SE3 imu_from_lidar;
+  // 历史机器人参数：odom→robot 外参（旋转按 RPY 转置存储），用于高频机器人位姿
   BASIC::SE3 odom_from_robot;
+  // 机器人偏航旋转，静止初始化和参考系对齐时使用
   BASIC::M3 robot_yaw = BASIC::M3::Identity();
 };
 
@@ -79,8 +92,12 @@ struct ExtrinsicConfig {
  * @endcode
  */
 struct DownsampleConfig {
+  // ==================== 核心成员 ====================
+  // true 使用自适应采样器，false 使用固定体素采样
   bool adaptive = false;
+  // 固定采样体素边长，或自适应控制器的初始体素边长，单位米
   float voxel_size_m = 0.2f;
+  // 自适应采样的窗口、点数目标、增益和尺度边界
   AdaptiveVoxelConfig controller;
 };
 
@@ -103,9 +120,14 @@ struct DownsampleConfig {
  * @endcode
  */
 struct DalioConfig {
+  // ==================== 核心成员 ====================
+  // 是否启用 DALIO 分批选择、弱方向抑制及投影观测路径
   bool enabled = false;
+  // 每批处理的候选点数
   int batch_size = 256;
+  // 密集回退候选池允许的最大采样点数
   int dense_max_points = 8000;
+  // 6 维几何信息矩阵最小特征值的门限
   double min_eigenvalue = 20.0;
 };
 
@@ -128,7 +150,10 @@ struct DalioConfig {
  * @endcode
  */
 struct LocalMapConfig {
+  // ==================== 核心成员 ====================
+  // 根体素容量上限
   std::size_t capacity = 1000000;
+  // 根体素边长，单位米
   float resolution_m = 0.5f;
 };
 
@@ -151,9 +176,14 @@ struct LocalMapConfig {
  * @endcode
  */
 struct OutputConfig {
+  // ==================== 核心成员 ====================
+  // 是否向 /mavros/vision_pose/pose 输出机器人视觉位姿
   bool robot = false;
+  // 是否发布 world 系扫描点云
   bool map = false;
+  // 发布扫描时是否使用完整去畸变点云，而非估计采样点云
   bool dense = false;
+  // world 系扫描发布步长，每累计该数量的扫描发布一次
   int publish_step = 1;
 };
 
@@ -178,11 +208,18 @@ struct OutputConfig {
  * @endcode
  */
 struct MapRecorderConfig {
+  // ==================== 核心成员 ====================
+  // 是否启用磁盘地图记录
   bool enabled = false;
+  // 记录时选择 mapping 点云并控制正间隔最终地图的体素滤波
   bool filter = false;
+  // 最终地图输出目录；ROS 加载器会把相对路径解析到包根目录
   std::filesystem::path directory;
+  // 最终地图文件名
   std::string filename = "default";
+  // 最终地图体素滤波的边长，单位米
   float voxel_size_m = 0.5f;
+  // 正数：每累计该数量的有效扫描写一个分片；负数：仅在内存累计
   int save_interval = 1;
 };
 
@@ -209,19 +246,37 @@ struct MapRecorderConfig {
  * @endcode
  */
 struct LioConfig {
+  // ==================== 核心成员 ====================
+  // 传感器读取器与量程/时间约定
   SensorConfig sensor;
+  // LiDAR/IMU 及历史机器人外参
   ExtrinsicConfig extrinsic;
+  // ESKF 迭代终止条件与 IMU 噪声参数
   ESKF::Options filter;
+  // 固定/自适应扫描降采样配置
   DownsampleConfig downsample;
+  // DALIO 实验观测路径配置
   DalioConfig dalio;
+  // 局部体素地图尺寸与容量
   LocalMapConfig local_map;
+  // 常规位姿、扫描与辅助输出选项
   OutputConfig output;
+  // 地图记录与最终保存选项
   MapRecorderConfig recorder;
+  // IMU 输入话题名
   std::string imu_topic = "/imu";
+  // LiDAR 输入话题名
   std::string lidar_topic = "/lidar";
+  // 是否开启前端各阶段耗时统计
   bool timing = false;
+  // 重定位进入 World 阶段后是否继续向参考地图插入当前帧
   bool update_reference_map = false;
 
+  // ==================== 核心 API ====================
+  /*! 校验全部配置的范围、外参数值、采样器参数和保存约束。
+   * @throws std::invalid_argument 任一参数无效时抛出，错误信息包含参数名
+   * @note ROSWrapper 加载参数后、LioFrontend 构造时都会调用；配置对象自身不修正输入。
+   */
   void validate() const;
 };
 }  // namespace LI2Sup

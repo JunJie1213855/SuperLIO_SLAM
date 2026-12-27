@@ -106,9 +106,22 @@ struct AdaptiveVoxelOutput {
  */
 class AdaptiveVoxelFilter {
  public:
+  // ==================== 核心 API ====================
+  /*! 校验自适应参数并建立初始尺度。
+   * @param config 统计窗口、点数目标、PD 增益和尺度边界
+   * @param initial_leaf 初始米制体素边长，会被限制在配置边界内
+   * @throws std::invalid_argument 配置或初始尺度无效时抛出
+   */
   explicit AdaptiveVoxelFilter(const AdaptiveVoxelConfig& config = {}, double initial_leaf = 0.5);
+  /*! 对一帧去畸变点云执行尺度估计和双尺度体素采样。
+   * @param deskewed_imu 帧末 IMU 系去畸变扫描
+   * @param scan_end_time 本扫描结束的传感器时间，秒；非有限或回退时间会重置控制历史
+   * @param imu_from_lidar IMU 到 LiDAR 的外参，用于在 LiDAR 局部系统计量程
+   * @return 尺度 d 的估计点云、尺度 d/2 的入图点云及本次统计量
+   */
   AdaptiveVoxelOutput process(const BASIC::CloudPtr& deskewed_imu, double scan_end_time,
                               const BASIC::SE3& imu_from_lidar);
+  /*! 恢复初始尺度并清空时间锚点、中位数窗口和控制误差，保留配置。 */
   void reset();
 
  private:
@@ -169,18 +182,38 @@ class AdaptiveVoxelFilter {
     double intensity = 0;
     std::size_t count = 0;
   };
+  // ==================== 核心 API ====================
+  /*! 按给定体素边长将输入点分箱为均值点云。
+   * @param input 待采样点云（IMU 系）
+   * @param leaf 体素边长，米
+   * @param lidar_from_imu_rotation IMU→LiDAR 旋转，用于分箱坐标变换
+   * @param imu_from_lidar_translation LiDAR→IMU 平移，用于分箱坐标变换
+   * @param output 输出的体素均值点云（仍为 IMU 系）
+   * @return 因坐标非有限或索引溢出而跳过的点数
+   */
   std::size_t voxelize(const BASIC::PointCloudType& input, double leaf,
                        const Eigen::Matrix3d& lidar_from_imu_rotation,
                        const Eigen::Vector3d& imu_from_lidar_translation,
                        BASIC::PointCloudType& output);
 
+ private:
+  // ==================== 核心成员 ====================
+  // 构造时校验并保持稳定的自适应控制参数
   AdaptiveVoxelConfig config_;
-  double initial_leaf_, leaf_, previous_error_ = 0;
+  // 配置的初始体素尺度和当前体素尺度，当前值由 PD 控制器逐帧调整
+  double initial_leaf_, leaf_;
+  // 上一次采样的点数误差，用于 PD 微分项
+  double previous_error_ = 0;
+  // 上一次有效扫描时间，用于计算 dt 和检测时间回退
   std::optional<double> previous_stamp_;
+  // 最近 window_size 帧的量程中位数窗口及其累加和
   std::deque<double> median_window_;
   double median_sum_ = 0;
+  // 按完整三维索引聚合的体素累加器，每轮 voxelize() 前清空
   robin_hood::unordered_flat_map<Key, Accumulator, Hash> grid_;
+  // 初始尺度 d 下的探测点云，仅用于点数、量程统计
   BASIC::PointCloudType probe_;
+  // 量程统计临时缓冲区，保存探测点到 LiDAR 原点的距离平方
   std::vector<double> squared_ranges_;
 };
 }  // namespace LI2Sup

@@ -28,14 +28,30 @@ namespace LI2Sup {
  */
 class ObservationPublisher {
  public:
+  // ==================== 核心 API ====================
+  /*! 在节点上创建观测诊断的 ROS 发布器。
+   * @param node 用于创建发布器的 ROS 2 节点
+   */
   explicit ObservationPublisher(rclcpp::Node& node);
+  /*! 返回是否有点云残差或标量指标订阅者，用于决定是否采集重型诊断样本。 */
   [[nodiscard]] bool wanted() const;
+  /*! 发布一次 ESKF 增量求解前的有效观测计数及 DALIO 最小特征值。
+   * @param event 本轮迭代的传感器时间、扫描/迭代序号、输入点数、关联数和特征值
+   */
   void publishIteration(const ObservationIteration& event);
+  /*! 将当前前端工作区编码为残差点云与标量指标消息。
+   * @param frontend 其工作区、观测前位姿和当前滤波状态在调用期间保持稳定
+   * @note 仅当 wanted() 为 true 时调用；残差样本来自最后一次线性化。
+   */
   void publish(const LioFrontend& frontend);
 
  private:
+  // ==================== 核心成员 ====================
+  // 点级残差诊断点云发布器 /lio/observation/points
   rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr points_;
+  // 标量观测指标发布器 /lio/observation/metrics
   rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr metrics_;
+  // 每轮迭代计数与最小特征值发布器 /lio/observation/count
   rclcpp::Publisher<super_lio_slam::msg::ObservationCount>::SharedPtr counts_;
 };
 }  // namespace LI2Sup

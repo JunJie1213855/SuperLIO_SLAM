@@ -54,18 +54,44 @@ struct [[nodiscard("Check map I/O results")]] SaveResult {
  */
 class MapRecorder {
  public:
+  // ==================== 核心 API ====================
+  /*! 以地图保存配置建立记录器。
+   * @param config 输出目录/文件名、点云选择、体素尺度和分片间隔
+   * @throws std::invalid_argument 已启用保存但 save_interval 为 0 时抛出
+   */
   explicit MapRecorder(MapRecorderConfig config);
+  /*! 将当前帧点云按给定导航位姿变换到参考系，追加到待写缓冲并按间隔写分片。
+   * @param frame 当前帧；filter=false 使用完整去畸变点云，true 使用 mapping 点云
+   * @param state 当前参考系中的导航状态，提供位姿变换
+   * @return 保存操作结果；关闭记录时返回成功，失败时 error 拥有错误说明
+   * @note finish() 成功后继续 record() 会返回失败结果。
+   */
   SaveResult record(const FrameData& frame, const NavState& state);
+  /*! 刷新缓冲、合并本会话分片并写出最终 PCD 地图。
+   * @return 保存结果；已经成功结束时保持幂等，失败时可在修复后重试
+   * @note 负 save_interval 使用内存累计并始终对最终地图做体素滤波。
+   */
   SaveResult finish();
 
  private:
+  // ==================== 核心 API ====================
+  /*! 把 pending_ 强制写为一个新分片并清空待写缓冲。 */
   void flush();
+  /*! 按需体素滤波后，通过同目录临时文件写入最终 PCD 并原子重命名。 */
   void writeFinal(const BASIC::CloudPtr& cloud, bool filter);
+ private:
+  // ==================== 核心成员 ====================
+  // 构造时保存的记录配置
   const MapRecorderConfig config_;
+  // 尚未写入分片或最终地图的参考系点云缓冲
   BASIC::CloudPtr pending_ = std::make_shared<BASIC::PointCloudType>();
+  // 本次保存会话独有的 PCD/run_* 分片子目录，首次 flush() 时创建
   std::filesystem::path fragments_directory_;
+  // 本次会话已写出的分片路径列表，finish() 只合并这些文件
   std::vector<std::filesystem::path> fragments_;
+  // pending_ 中累计的已入图扫描数，用于触发 save_interval
   std::size_t pending_scans_ = 0;
+  // 最终地图是否已经成功写出；成功后阻止继续记录
   bool finished_ = false;
 };
 }  // namespace LI2Sup

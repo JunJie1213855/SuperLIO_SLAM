@@ -16,6 +16,8 @@ LioFrontend::LioFrontend(LioConfig config)
 }
 void LioFrontend::reset() {
   filter_ = ESKF(config_.filter);
+
+  // 局部体素地图
   map_ = std::make_shared<LocalVoxelMap>(
       LocalVoxelMap::Options{config_.local_map.resolution_m, config_.local_map.capacity});
   frame_ = {};

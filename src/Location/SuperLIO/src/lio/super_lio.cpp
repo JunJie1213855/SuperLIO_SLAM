@@ -40,6 +40,7 @@ void SuperLIO::process() {
   ScopedTimer frame_timer(
       frontend_->timer(), "[frame_total]",
       frontend_->config().timing && frontend_->stage() == LioFrontend::Stage::Tracking);
+  // 核心处理 frontend 其实做了所有的事情，包括初始化、去畸变、观测更新 这些事情
   if (!frontend_->processFrame(std::move(measurements), diagnostics_->wanted()))
     return;
   publishObservationDiagnostics();

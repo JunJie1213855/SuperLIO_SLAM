@@ -81,19 +81,40 @@ DynamicInitializationResult alignDynamicInitialization(
  */
 class DynamicInitialization {
  public:
+  // ==================== 核心成员 ====================
+  // 联合对齐所需的最短扫描时间跨度，单位秒（默认 3.0）
   double min_duration = 3.0;
+  // 联合对齐所需的最少扫描帧数（默认 12）
   int min_frames = 12;
+  // 扫描降采样及短时 GICP 使用的体素边长，单位米
   double voxel = 0.5;
+
+  // ==================== 核心 API ====================
+  /*! 追加一组同步测量，执行短时扫描配准并在窗口充分时求解 IMU/点云联合初始化。
+   * @param measures 本帧同步 LiDAR/IMU 数据
+   * @param body_from_sensor 传感器系到机体系的变换 T_B_L（即 T_I_L），用于把扫描点变到 IMU 系
+   * @param gravity 当地重力模长，单位 m/s²
+   * @param accel_bias_prior 加速度计零偏先验均值，约束不可观方向
+   * @return 当前验收结果；ready=false 时调用方应继续收集窗口
+   * @note 配准失败会清空已累积的运动窗口并重新收集。
+   */
   DynamicInitializationResult add(const MeasureGroup& measures,
                                   const Eigen::Isometry3d& body_from_sensor, double gravity,
                                   const Eigen::Vector3d& accel_bias_prior);
+  /*! 返回最新一帧机体系降采样扫描，用于初始化完成后的首帧建图。 */
   BASIC::CloudPtr bodyCloud() const { return previous_; }
+  /*! 返回当前运动窗口内的扫描帧数。 */
   std::size_t frames() const { return frames_.size(); }
 
  private:
+  // ==================== 核心成员 ====================
+  // 机体系短时里程计窗口：时间戳与相对局部系的位姿
   std::deque<DynamicInitializationFrame> frames_;
+  // 与本窗口扫描时钟对齐的连续 IMU 样本
   std::deque<IMUData> imu_;
+  // 最近一帧机体系降采样扫描，也是下次短时 GICP 的配准目标
   BASIC::CloudPtr previous_;
+  // 上一对扫描的机体系线速度，用作下一次配准初值及扫描运动补偿
   Eigen::Vector3d last_velocity_ = Eigen::Vector3d::Zero();
 };
 }  // namespace LI2Sup
