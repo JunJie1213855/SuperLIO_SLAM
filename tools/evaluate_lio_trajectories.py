@@ -16,6 +16,8 @@ def main():
     parser.add_argument('--estimate',action='append',required=True,help='LABEL=PATH (TUM); repeat per method')
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--max-gap',type=float,default=.2)
+    parser.add_argument('--title',default='Trajectory comparison')
+    parser.add_argument('--frame-note',default='Unverified; identity assumed')
     args=parser.parse_args()
     if not np.isfinite(args.max_gap) or args.max_gap<=0:parser.error('max-gap must be positive')
     def load(path):
@@ -38,7 +40,7 @@ def main():
     if len(t)<20:raise ValueError('Too few common poses for RPE and alignment')
     ref=PoseTrajectory3D(positions_xyz=tr[:,1:4],orientations_quat_wxyz=tr[:,[7,4,5,6]],timestamps=t)
     result={'method':'Common GT timestamps; linear position + SLERP; SE3 Umeyama, no scale correction',
-            'gt_body_extrinsic':'Unverified; identity assumed','max_gap_s':args.max_gap,
+            'gt_body_extrinsic':args.frame_note,'max_gap_s':args.max_gap,
             'matched_poses':len(t),'duration_s':float(t[-1]-t[0]),'results':{}}
     args.output.mkdir(parents=True,exist_ok=True)
     fig,axes=plt.subplots(1,2,figsize=(12,5))
@@ -56,7 +58,7 @@ def main():
         result['results'][name]=row
         axes[0].plot(est.positions_xyz[:,0],est.positions_xyz[:,1],label=name,lw=1)
         axes[1].plot(t-t[0],np.linalg.norm(est.positions_xyz-ref.positions_xyz,axis=1),label=name,lw=.8)
-    axes[0].set(xlabel='x (m)',ylabel='y (m)',title='NarrowWide A-02');axes[0].axis('equal')
+    axes[0].set(xlabel='x (m)',ylabel='y (m)',title=args.title);axes[0].axis('equal')
     axes[1].set(xlabel='Time (s)',ylabel='Position error (m)',title='Absolute position error')
     for ax in axes:ax.legend();ax.grid(alpha=.2)
     fig.tight_layout();fig.savefig(args.output/'comparison.png',dpi=180);plt.close(fig)
