@@ -189,7 +189,7 @@ Visualization Manager:
             Reliability Policy: Reliable
             Value: /lio/odom
           Value: true
-        - Angle Tolerance: 0.10000000149011612
+        - Angle Tolerance: 0
           Class: rviz_default_plugins/Odometry
           Covariance:
             Orientation:
@@ -209,7 +209,7 @@ Visualization Manager:
           Enabled: true
           Keep: 1
           Name: IMUFre
-          Position Tolerance: 0.10000000149011612
+          Position Tolerance: 0
           Shape:
             Alpha: 1
             Axes Length: 1

@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <string_view>
 
 #include "geometry_msgs/msg/pose_with_covariance_stamped.hpp"
@@ -405,17 +406,34 @@ void ROSWrapper::stdMsgHandler(const sensor_msgs::msg::PointCloud2::SharedPtr ms
         }
       }
       lidar_data.pc->reserve(pl_orig.size() / config_.sensor.filter_rate + 1);
-      lidar_data.start_time = stampToSec(msg->header.stamp);
+
+      // Velodyne time is a signed offset from the message stamp, which need
+      // not be the start of the scan. Find the full valid scan interval before
+      // thinning: neither array order nor the last retained point defines it.
+      double min_time = std::numeric_limits<double>::infinity();
+      double max_time = -std::numeric_limits<double>::infinity();
+      for (const auto& pt : pl_orig) {
+        if (!validPoint(pt.x, pt.y, pt.z) || !std::isfinite(pt.time))
+          continue;
+        min_time = std::min(min_time, static_cast<double>(pt.time));
+        max_time = std::max(max_time, static_cast<double>(pt.time));
+      }
+      if (!std::isfinite(min_time))
+        return;
+      const double header_time = stampToSec(msg->header.stamp);
+      lidar_data.start_time = header_time + min_time;
+      lidar_data.end_time = header_time + max_time;
 
       for (std::size_t i = 0; i < pl_orig.size(); i += config_.sensor.filter_rate) {
         auto& pt = pl_orig.points[i];
-        if (!validPoint(pt.x, pt.y, pt.z))
+        if (!validPoint(pt.x, pt.y, pt.z) || !std::isfinite(pt.time))
           continue;
-        lidar_data.pc->emplace_back(pt.x, pt.y, pt.z, pt.intensity, pt.time);
+        // Preserve absolute acquisition time: header + time = start + offset.
+        lidar_data.pc->emplace_back(pt.x, pt.y, pt.z, pt.intensity,
+                                    static_cast<double>(pt.time) - min_time);
       }
-      lidar_data.end_time =
-          lidar_data.start_time +
-          (lidar_data.pc->empty() ? 0.0 : lidar_data.pc->points.back().offset_time);
+      if (lidar_data.pc->empty())
+        return;
       break;
     }
     case OUSTER: {

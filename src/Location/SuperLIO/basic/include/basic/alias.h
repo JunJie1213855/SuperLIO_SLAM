@@ -21,7 +21,7 @@ namespace velodyne_ros {
  * @brief Velodyne 标准点消息的 PCL 解码布局。
  *
  * @par 核心 API / 数据
- * x/y/z/intensity/time 对应消息字段，time 由当前读取器按秒制偏移解释。
+ * x/y/z/intensity/time 对应消息字段，time 为相对消息头时间的有符号秒制偏移。
  *
  * @par 职责与约定
  * 该类型服务于 pcl::fromROSMsg() 的字段匹配，保持 PCL 所需内存对齐。

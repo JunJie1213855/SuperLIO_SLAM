@@ -263,6 +263,8 @@ ros2 launch super_lio_slam relocation.launch.py \
 
 ## 实验：GenZ 采样 + DALIO 批选择与方向抑制
 
+推荐方案：如果没有比较极端的狭窄场景，推荐采用 Super-LIO + DALIO 批选择与方向抑制即可，如果存在较大的室内和室外尺度变化，推荐采用 Super-LIO + GenZ-LIO 自适应滤波。详情依据参考报告 [性能报告](docs/superlio_combination_compare.md)。
+
 仅 SuperLIO 前端支持此实验分支，默认关闭。现成的 [vlp16_narrowide_dalio.yaml](config/common/vlp16_narrowide_dalio.yaml) 开启实验模式；普通 `vlp16_narrowide.yaml` 保持关闭。工作区根目录运行：
 
 ```bash
