@@ -1,50 +1,57 @@
 # MCD NTU OS1-128 + internal Ouster IMU. Not the Livox/VN100 MCD_ATH profile.
 /**:
   ros__parameters:
-    lio.ros.lidar_topic: /os_cloud_node/points
-    lio.ros.imu_topic: /os_cloud_node/imu
-    lio.sensor.lidar_type: 7  # OUSTER, uint32 t in nanoseconds
-    # MCD: absolute point time = header - 0.1 + t/1e9.
-    lio.sensor.ouster_stamp_at_end: true
-    lio.sensor.scan_period: 0.1
-    lio.sensor.scan_line: 128
-    lio.sensor.blind: 2.0
-    lio.sensor.maxrange: 150.0
-    lio.sensor.filter_rate: 3
-    lio.sensor.enable_downsample: true
-    lio.downsample.mode: fixed
-    lio.sensor.voxel_fliter_size: 0.5
-    lio.sensor.gravity_norm: 9.81
-    lio.sensor.imu_type: 0
-    lio.sensor.imu_na: 0.1
-    lio.sensor.imu_ng: 0.01
-    lio.sensor.imu_nba: 0.0001
-    lio.sensor.imu_nbg: 0.0001
-    # inverse(T_body_os_imu) * T_body_os_sensor, ATV calibration.
-    # Translation then column-major rotation (identity here).
-    lio.extrinsic.lidar_imu: [-0.006253, 0.011775, -0.007645,
-                             1.0, 0.0, 0.0,
-                             0.0, 1.0, 0.0,
-                             0.0, 0.0, 1.0]
-    lio.extrinsic.odom_robo: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-    lio.hash_map.hash_capacity: 2000000
-    lio.hash_map.vox_resolution: 0.5
-    lio.kf.kf_type: 0
-    lio.kf.kf_max_iterations: 4
-    lio.kf.kf_align_gravity: true
-    lio.kf.kf_quit_eps: 0.001
-    lio.output.robot: false
-    lio.output.plan_env_world: false
-    lio.output.plan_env_body: false
-    lio.output.ml_map: false
-    lio.output.planner: false
-    lio.output.map: true  # Publish current world-frame scans required by RPGO.
-    lio.output.dense: false
-    lio.output.pub_step: 1
-    lio.map.save_map: false
-    lio.map.if_filter: false
-    lio.map.save_map_dir: map
-    lio.map.map_name: mcd.pcd
-    lio.map.ds_size: 0.5
-    lio.map.save_interval: 500
-    lio.eva.timer: true
+    lio:
+      ros:
+        lidar_topic: /os_cloud_node/points
+        imu_topic: /os_cloud_node/imu
+      sensor:
+        lidar_type: 7         # OUSTER, uint32 t in nanoseconds
+        # MCD: absolute point time = header - 0.1 + t/1e9.
+        ouster_stamp_at_end: true
+        scan_period: 0.1
+        scan_line: 128
+        blind: 2.0
+        maxrange: 150.0
+        filter_rate: 3
+        enable_downsample: true
+        voxel_fliter_size: 0.5
+        gravity_norm: 9.81
+        imu_type: 0
+        imu_na: 0.1
+        imu_ng: 0.01
+        imu_nba: 0.0001
+        imu_nbg: 0.0001
+      # inverse(T_body_os_imu) * T_body_os_sensor, ATV calibration.
+      # Translation then column-major rotation (identity here).
+      downsample:
+        mode: fixed
+      extrinsic:
+        lidar_imu: [-0.006253, 0.011775, -0.007645, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+        odom_robo: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      hash_map:
+        hash_capacity: 2000000
+        vox_resolution: 0.5
+      kf:
+        kf_type: 0
+        kf_max_iterations: 4
+        kf_align_gravity: true
+        kf_quit_eps: 0.001
+      output:
+        robot: false
+        plan_env_world: false
+        plan_env_body: false
+        ml_map: false
+        planner: false
+        map: true         # Publish current world-frame scans required by RPGO.
+        dense: false
+        pub_step: 1
+      map:
+        save_map: false
+        if_filter: false
+        save_map_dir: map
+        map_name: mcd.pcd
+        ds_size: 0.5
+        save_interval: 500
+      eva:
+        timer: true

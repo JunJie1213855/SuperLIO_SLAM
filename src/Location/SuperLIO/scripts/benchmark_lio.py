@@ -60,6 +60,18 @@ def timer_summary(log):
     return summaries
 
 
+def flatten_parameters(parameters, prefix=""):
+    """ROS accepts both nested YAML mappings and dotted parameter names."""
+    result = {}
+    for name, value in parameters.items():
+        key = prefix + str(name)
+        if isinstance(value, dict):
+            result.update(flatten_parameters(value, key + "."))
+        else:
+            result[key] = value
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", type=Path, required=True)
@@ -80,7 +92,7 @@ def main():
     args.bag = args.bag.resolve(strict=True)
     args.config = args.config.resolve(strict=True)
     args.output.mkdir(parents=True, exist_ok=True)
-    config = yaml.safe_load(args.config.read_text())["/**"]["ros__parameters"]
+    config = flatten_parameters(yaml.safe_load(args.config.read_text())["/**"]["ros__parameters"])
     lidar_topic = "/" + config["lio.ros.lidar_topic"].lstrip("/")
     imu_topic = "/" + config["lio.ros.imu_topic"].lstrip("/")
     metadata = yaml.safe_load((args.bag / "metadata.yaml").read_text())["rosbag2_bagfile_information"]

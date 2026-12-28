@@ -142,11 +142,14 @@ target_compile_options(lio PRIVATE -Werror=unused-result)
 add_executable(super_lio_node src/apps/super_lio_node.cpp)
 target_link_libraries(super_lio_node PRIVATE lio)
 
+add_executable(offline_lio_node src/apps/offline_lio_node.cpp)
+target_link_libraries(offline_lio_node PRIVATE lio)
+
 add_executable(relocation_node src/apps/relocation_node.cpp)
 target_link_libraries(relocation_node PRIVATE lio)
 
 if(WITH_JEMALLOC)
-  foreach(node_target IN ITEMS super_lio_node relocation_node)
+  foreach(node_target IN ITEMS super_lio_node relocation_node offline_lio_node)
     # 分配通常发生在间接依赖中，--as-needed 可能误删 jemalloc 的动态依赖。
     # 只在该库周围关闭裁剪，并恢复之前的链接器状态；库由进程启动时自动加载。
     target_link_libraries(${node_target} PRIVATE
@@ -160,7 +163,7 @@ install(TARGETS basic_core adaptive_voxel_filter lio_core lio
   RUNTIME DESTINATION bin
 )
 install(TARGETS
-  super_lio_node relocation_node
+  super_lio_node relocation_node offline_lio_node
   DESTINATION lib/${PROJECT_NAME}
 )
 install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})

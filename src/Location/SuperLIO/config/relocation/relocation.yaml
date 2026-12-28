@@ -5,45 +5,49 @@ relocation_node:
     registration_device: cpu
     registration_num_threads: 4
     registration_voxel_resolution_m: 1.0
-    lio.map.save_map: false
-    lio.relocation.update_map: false
+    lio:
+      map:
+        save_map: false
+      relocation:
+        update_map: false
     # Empty means sensor YAML's lio.map.save_map_dir + lio.map.map_name.
-    relocation.map_path: ""
-    # RPGO Session that produced the PCD. Empty uses the sibling session/ directory.
-    relocation.reference_session: ""
-    relocation.session_candidates: 4
-    relocation.session_crop_radius_m: 45.0
-    # Applied once on PCD load, shared by visualization/tracking/registration; 0 disables.
-    relocation.reference_map_voxel_size_m: 0.3
-    relocation.debug_snapshot_dir: ""  # optional: latest actual source.pcd + snapshot.json
-    # Yellow display-only local voxel map; removed on successful handoff.
-    relocation.visualize_local_map: true
-    # 配准前显示黄色局部地图；设为 true 可同时显示参考地图。
-    relocation.visualize_reference_before_alignment: true
-    relocation.local_map_visualization_interval_s: 0.5
-    relocation.local_map_visualization_max_points: 200000
-    # Register the recent-frame local map in the fixed local coordinate system.
-    relocation.registration_min_frames: 5
-    relocation.registration_interval_s: 1.0
-    relocation.local_min_plane_points: 30
-    # stationary 等待静止。imu_orientation 使用 IMU 消息的有效姿态，适合已提供融合姿态的数据。
-    # IMU 姿态须将机体系旋转到 Z 轴向上的参考系；orientation_covariance[0] 不可为 -1。
-    relocation.imu_initialization_mode: imu_orientation
-    # 以下初值仅在 imu_orientation 模式使用。零偏在 IMU 系，初速度在局部系 S。
-    # 零值是初始假设，有标定或外部速度时填写实际值。
-    relocation.initial_gyro_bias_rad_s: [0.0, 0.0, 0.0]
-    relocation.initial_accel_bias_m_s2: [0.0, 0.0, 0.0]
-    relocation.initial_velocity_local_m_s: [0.0, 0.0, 0.0]
-    # 以下静止门限仅用于 stationary 模式。
-    relocation.imu_init_samples: 50
-    relocation.imu_init_duration_s: 0.3
-    relocation.imu_max_gyro_rad_s: 0.05
-    relocation.imu_max_gyro_std: 0.02
-    relocation.imu_max_accel_std: 0.5
-    relocation.max_gravity_angle_deg: 10.0
-    # Conservative covariance inflation, not a calibrated GICP covariance.
-    relocation.registration_position_sigma_m: 0.2
-    relocation.registration_rotation_sigma_deg: 2.0
+    relocation:
+      map_path: ""
+      # RPGO Session that produced the PCD. Empty uses the sibling session/ directory.
+      reference_session: ""
+      session_candidates: 4
+      session_crop_radius_m: 45.0
+      # Applied once on PCD load, shared by visualization/tracking/registration; 0 disables.
+      reference_map_voxel_size_m: 0.3
+      debug_snapshot_dir: ""           # optional: latest actual source.pcd + snapshot.json
+      # Yellow display-only local voxel map; removed on successful handoff.
+      visualize_local_map: true
+      # 配准前显示黄色局部地图；设为 true 可同时显示参考地图。
+      visualize_reference_before_alignment: true
+      local_map_visualization_interval_s: 0.5
+      local_map_visualization_max_points: 200000
+      # Register the recent-frame local map in the fixed local coordinate system.
+      registration_min_frames: 5
+      registration_interval_s: 1.0
+      local_min_plane_points: 30
+      # stationary 等待静止。imu_orientation 使用 IMU 消息的有效姿态，适合已提供融合姿态的数据。
+      # IMU 姿态须将机体系旋转到 Z 轴向上的参考系；orientation_covariance[0] 不可为 -1。
+      imu_initialization_mode: imu_orientation
+      # 以下初值仅在 imu_orientation 模式使用。零偏在 IMU 系，初速度在局部系 S。
+      # 零值是初始假设，有标定或外部速度时填写实际值。
+      initial_gyro_bias_rad_s: [0.0, 0.0, 0.0]
+      initial_accel_bias_m_s2: [0.0, 0.0, 0.0]
+      initial_velocity_local_m_s: [0.0, 0.0, 0.0]
+      # 以下静止门限仅用于 stationary 模式。
+      imu_init_samples: 50
+      imu_init_duration_s: 0.3
+      imu_max_gyro_rad_s: 0.05
+      imu_max_gyro_std: 0.02
+      imu_max_accel_std: 0.5
+      max_gravity_angle_deg: 10.0
+      # Conservative covariance inflation, not a calibrated GICP covariance.
+      registration_position_sigma_m: 0.2
+      registration_rotation_sigma_deg: 2.0
 
     # 粗配准可选 kiss_matcher，之后执行 GICP 精配准及质量验收。
     coarse_registration_method: kiss_matcher
