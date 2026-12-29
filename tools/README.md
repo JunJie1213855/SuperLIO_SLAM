@@ -83,3 +83,27 @@ ROS_DOMAIN_ID=74 ROS_LOCALHOST_ONLY=1 \
 
 测试覆盖格式校验、四元数归一化、插值、外参方向，以及真实 ROS 话题下的首次对齐、暂停、
 前跳、倒退重对齐、轨迹清空和独立 TF 发布。测试会启动临时发布进程，并在结束时停止。
+
+## 建图数据保存与 RViz 查看
+
+`record_mapping.py` 订阅 `/lio/odom` 和 `/lio/cloud_world_dense`，按时间戳配对后保存
+TUM 位姿、LiDAR 系局部点云、IMU/body 系局部点云和扫描索引：
+
+```bash
+python3 tools/record_mapping.py \
+  --output maps/<run> \
+  --config src/Location/SuperLIO/config/common/narrowwide_tracked.yaml \
+  --bag /home/ros/dataset/NarrowWide/tracked-02
+```
+
+`publish_mapping_view.py` 将已保存的全局点云、轨迹和一帧局部扫描发布到
+`/mapping/global_map`、`/mapping/trajectory`、`/mapping/local_scan`，配合
+`src/Location/SuperLIO/rviz/narrowwide_map_view.rviz` 可在 RViz 中离线查看：
+
+```bash
+python3 tools/publish_mapping_view.py \
+  --map maps/narrowwide_tracked_02/map_voxel_0.05.pcd \
+  --trajectory maps/narrowwide_tracked_02/trajectory_lidar.tum \
+  --local-scan maps/narrowwide_tracked_02/local_scans_body/003000.pcd \
+  --imu-trajectory maps/narrowwide_tracked_02/trajectory_imu.tum
+```

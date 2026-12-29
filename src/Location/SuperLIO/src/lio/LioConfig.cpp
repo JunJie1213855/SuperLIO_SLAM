@@ -46,6 +46,9 @@ void LioConfig::validate() const {
   }
   require(dalio.batch_size > 0 && dalio.dense_max_points > 0 && positive(dalio.min_eigenvalue),
           "lio.dalio");
+  require(dalio.min_gain >= 0 && dalio.min_gain < 1 && dalio.patience > 0 &&
+              dalio.min_batches > 0 && (!dalio.monitor_gain || dalio.enabled) &&
+              (!dalio.stop_on_plateau || dalio.monitor_gain), "lio.dalio.weak_gain");
   require(local_map.capacity > 0 && positive(local_map.resolution_m), "lio.hash_map");
   require(output.publish_step > 0, "lio.output.pub_step");
   require(positive(recorder.voxel_size_m), "lio.map.ds_size");

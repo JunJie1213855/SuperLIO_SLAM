@@ -1,0 +1,101 @@
+# MCD NTU OS1-128: PD adaptive sampling plus experimental DA-LIO.
+# Initial leaf 0.5 m, bounds 0.02..1.0 m; DA-LIO uses the MCD defaults 30/256.
+/**:
+  ros__parameters:
+    lio:
+      ros:
+        lidar_topic: /os_cloud_node/points
+        imu_topic: /os_cloud_node/imu
+      sensor:
+        lidar_type: 7
+        ouster_stamp_at_end: true
+        scan_period: 0.1
+        scan_line: 128
+        blind: 2.0
+        maxrange: 150.0
+        filter_rate: 3
+        enable_downsample: true
+        voxel_fliter_size: 0.5
+        gravity_norm: 9.81
+        imu_type: 0
+        imu_na: 0.1
+        imu_ng: 0.01
+        imu_nba: 0.0001
+        imu_nbg: 0.0001
+      downsample:
+        mode: adaptive
+        adaptive:
+          window_size: 5
+          min_points: 1000
+          max_points: 4000
+          setpoint_exponent: 2
+          error_sensitivity: 0.1
+          error_rate_sensitivity: 0.2
+          p_gain_min: 5.0e-06
+          p_gain_max: 5.0e-05
+          d_gain_min: 5.0e-08
+          d_gain_max: 5.0e-07
+          scale_threshold_m: 30.0
+          min_leaf_size_m: 0.02
+          max_leaf_size_m: 1.0
+
+      # Experimental DA-LIO.
+      extrinsic:
+        lidar_imu:
+          - -0.006253
+          - 0.011775
+          - -0.007645
+          - 1.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 1.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 1.0
+        odom_robo:
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+          - 0.0
+      hash_map:
+        hash_capacity: 2000000
+        vox_resolution: 0.5
+      kf:
+        kf_type: 0
+        kf_max_iterations: 4
+        kf_align_gravity: true
+        kf_quit_eps: 0.001
+      output:
+        robot: false
+        plan_env_world: false
+        plan_env_body: false
+        ml_map: false
+        planner: false
+        map: true         # Publish current world-frame scans required by RPGO.
+        dense: false
+        pub_step: 1
+      map:
+        save_map: false
+        if_filter: false
+        save_map_dir: map
+        map_name: mcd.pcd
+        ds_size: 0.5
+        save_interval: 500
+      eva:
+        timer: true
+      dalio:
+        # Stop on normalized variance target or sustained low gain; retain DALIO projection.
+        weak_gain:
+          enable: true
+          early_stop: true
+          min_gain: 0.02
+          patience: 2
+          min_batches: 3
+        enable: true
+        min_eigenvalue: 30.0
+        batch_size: 256
+        dense_max_points: 8000

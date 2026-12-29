@@ -238,6 +238,39 @@ void pmrWorkspaceContract() {
             << ", next five frames=0\n";
 }
 
+void weakGainContracts() {
+  LioConfig invalid;
+  invalid.dalio.stop_on_plateau = true;
+  rejects([&] { invalid.validate(); }, "early stop requires monitoring");
+  invalid.dalio.enabled = invalid.dalio.monitor_gain = true;
+  invalid.dalio.min_gain = 1;
+  rejects([&] { invalid.validate(); }, "invalid weak gain threshold accepted");
+
+  LocalVoxelMap map(LocalVoxelMap::Options{.5f, 10000});
+  const auto cloud = surface();
+  VV3 points;
+  for (const auto& point : *cloud) points.push_back(point.getVector3fMap());
+  map.insert(points);
+  for (bool stop : {false, true}) {
+    DalioConfig options;
+    options.enabled = options.monitor_gain = true;
+    options.stop_on_plateau = stop;
+    options.batch_size = 64;
+    options.min_gain = .99;
+    PlaneObservationModel model(options);
+    ESKF filter;
+    filter.SetInitialConditions({}, V3::Zero(), V3::Zero(), 1, V3(0, 0, -9.81f));
+    filter.SetX(SysState(100));
+    filter.SetObsTime(100);
+    Timer timer;
+    model.update(filter, map, cloud, cloud, 100, false, false, timer);
+    const auto& w = model.workspace();
+    require(w.plateau == stop && w.weak_dimensions >= 3, "planar gain stop or projection failed");
+    require(w.selected_points == (stop ? 192 : cloud->size()), "unexpected plateau batch count");
+    require(w.last_gain >= 0 && w.last_gain <= 1, "invalid variance gain");
+  }
+}
+
 void recorderContracts() {
   const auto directory =
       std::filesystem::temp_directory_path() /
@@ -280,6 +313,7 @@ int main() {
     synchronizationContracts();
     failedUpdateContract();
     pmrWorkspaceContract();
+    weakGainContracts();
     recorderContracts();
     std::cout << "PASS: configuration, instance isolation, reset, pipeline, synchronization, pmr "
                  "and map I/O\n";

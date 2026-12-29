@@ -266,6 +266,8 @@ void PlaneObservationModel::updateDalio(ESKF& filter, LocalVoxelMap& map,
   const auto prior_cov = filter.GetCov();
   workspace_.plane_count = 0;
   workspace_.input_points = 0;
+  workspace_.gain_batches = 0;
+  workspace_.target_met = false;
   workspace_.selected_points = 0;
   workspace_.weak_dimensions = 0;
   workspace_.dense = false;
@@ -326,6 +328,19 @@ void PlaneObservationModel::updateDalio(ESKF& filter, LocalVoxelMap& map,
 
   // 利用现在的位姿，计算观测矩阵和特征值，分批次计算特征值，直到大于阈值
   auto select = [&](const SE3& selection_pose) {
+    workspace_.plateau = false;
+    workspace_.target_met = false;
+    workspace_.last_gain = 0;
+    int low_batches = 0;
+    M6d L = M6d::Identity(), previous = M6d::Identity();
+    M6d weak = M6d::Identity();
+    bool monitor = config_.monitor_gain;
+    if (monitor) {
+      M6d P = prior_cov.topLeftCorner<6, 6>().cast<double>();
+      Eigen::LLT<M6d> factor((P + P.transpose()) * .5);
+      monitor = factor.info() == Eigen::Success;
+      if (monitor) L = factor.matrixL();
+    }
     selected.clear();
     rows.clear();
     std::pmr::vector<std::size_t> order(pool->size(), &scratch_);
@@ -355,6 +370,43 @@ void PlaneObservationModel::updateDalio(ESKF& filter, LocalVoxelMap& map,
       // 特征分解
       Eigen::SelfAdjointEigenSolver<M6d> eig(information);
 
+      // Compare posterior variance along the SAME old weak directions.
+      // Keep the original geometric threshold for degeneracy projection.
+      ++workspace_.gain_batches;
+      if (monitor && eig.info() == Eigen::Success) {
+        const M6d G = 1000.0 * L.transpose() * information * L;
+        Eigen::SelfAdjointEigenSolver<M6d> spectrum(G);
+        if (spectrum.info() != Eigen::Success) {
+          monitor = false;
+        } else {
+          const auto& U = spectrum.eigenvectors();
+          const V6d variance = (1.0 + spectrum.eigenvalues().array().max(0.0)).inverse();
+          const M6d current = U * variance.asDiagonal() * U.transpose();
+          const double before = (weak * previous).trace();
+          workspace_.last_gain = before > 1e-12
+              ? std::clamp((weak * (previous - current)).trace() / before, 0.0, 1.0) : 1.0;
+          previous = current;
+          weak.setZero();
+          for (int j = 0; j < 6; ++j)
+            if (spectrum.eigenvalues()[j] < 1.0)
+              weak.noalias() += U.col(j) * U.col(j).transpose();
+          // No remaining normalized weak dimension: the relative variance
+          // target is satisfied. Retain the geometric projector in the update.
+          if (config_.stop_on_plateau && weak.trace() < .5 && rows.size() >= 64 &&
+              end < order.size() && eig.eigenvalues()[0] < config_.min_eigenvalue) {
+            workspace_.target_met = true;
+            return true;
+          }
+          low_batches = workspace_.last_gain < config_.min_gain ? low_batches + 1 : 0;
+          if (config_.stop_on_plateau && end < order.size() &&
+              end >= std::size_t(config_.min_batches) * config_.batch_size &&
+              low_batches >= config_.patience && rows.size() >= 64 &&
+              eig.eigenvalues()[0] < config_.min_eigenvalue) {
+            workspace_.plateau = true;
+            return false;
+          }
+        }
+      }
       // 判断最小特征值是否满足阈值条件
       if (eig.info() == Eigen::Success && eig.eigenvalues()[0] >= config_.min_eigenvalue)
         return true;
@@ -370,7 +422,7 @@ void PlaneObservationModel::updateDalio(ESKF& filter, LocalVoxelMap& map,
   bool sufficient = select(prior_pose);
   bool dense = false;
   // Replace the coarse candidate pool: never accumulate overlapping resolutions twice.
-  if (!sufficient && mapping && mapping->size() > pool->size()) { //如果所有点都没办法达到最小特征值阈值条件，
+  if (!sufficient && !workspace_.plateau && mapping && mapping->size() > pool->size()) { //如果所有点都没办法达到最小特征值阈值条件，
     pool.reset(new PointCloudType(*mapping));
     if (pool->size() > static_cast<std::size_t>(config_.dense_max_points)) {
       std::mt19937 rng(47);
@@ -417,7 +469,7 @@ void PlaneObservationModel::updateDalio(ESKF& filter, LocalVoxelMap& map,
     //
     // A prefix may lose information after relinearization: exhaust the pool
     // before suppressing any direction. All rows are rebuilt, never appended twice.
-    if (eig.info() == Eigen::Success && eig.eigenvalues()[0] < config_.min_eigenvalue &&
+    if (!workspace_.plateau && !workspace_.target_met && eig.info() == Eigen::Success && eig.eigenvalues()[0] < config_.min_eigenvalue &&
         selected.size() < pool->size()) {
       selected.resize(pool->size());
       std::iota(selected.begin(), selected.end(), 0);
@@ -432,7 +484,7 @@ void PlaneObservationModel::updateDalio(ESKF& filter, LocalVoxelMap& map,
       }
       eig.compute(geometry);
     }
-    if (!dense && eig.info() == Eigen::Success && eig.eigenvalues()[0] < config_.min_eigenvalue &&
+    if (!workspace_.plateau && !workspace_.target_met && !dense && eig.info() == Eigen::Success && eig.eigenvalues()[0] < config_.min_eigenvalue &&
         mapping && mapping->size() > pool->size() &&
         static_cast<std::size_t>(config_.dense_max_points) > pool->size()) {
       pool.reset(new PointCloudType(*mapping));

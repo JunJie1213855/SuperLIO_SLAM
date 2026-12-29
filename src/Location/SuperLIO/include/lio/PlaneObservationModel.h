@@ -94,6 +94,10 @@ struct ObservationWorkspace {
   std::size_t plane_count = 0;
   std::size_t input_points = 0;
   std::size_t selected_points = 0;
+  std::size_t gain_batches = 0;
+  double last_gain = 0;
+  bool plateau = false;
+  bool target_met = false;
   int weak_dimensions = 0;
   bool dense = false;
   double min_eigenvalue = std::numeric_limits<double>::quiet_NaN();

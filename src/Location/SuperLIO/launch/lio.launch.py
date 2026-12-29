@@ -24,9 +24,10 @@ def generate_launch_description():
         DeclareLaunchArgument('use_sim_time', default_value='false', choices=['true', 'false']),
         DeclareLaunchArgument('log_level', default_value='info'),
         DeclareLaunchArgument('rviz', default_value='false', choices=['true', 'false']),
+        DeclareLaunchArgument('rviz_config', default_value=PathJoinSubstitution([share, 'rviz', 'lio.rviz'])),
         OpaqueFunction(function=_lio_node),
         Node(package='rviz2', executable='rviz2', name='super_lio_rviz', output='screen',
              condition=IfCondition(LaunchConfiguration('rviz')),
-             arguments=['-d', PathJoinSubstitution([share, 'rviz', 'lio.rviz'])],
+             arguments=['-d', LaunchConfiguration('rviz_config')],
              parameters=[{'use_sim_time': ParameterValue(LaunchConfiguration('use_sim_time'), value_type=bool)}]),
     ])

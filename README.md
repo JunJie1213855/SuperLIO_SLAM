@@ -159,6 +159,7 @@ ros2 bag play "$BAG" --clock --rate 1.0 \
 | LiLOC | `common/liloc.yaml` | `superlio_liloc.yaml` | `liloc.yaml` |
 | MCD Ouster | `common/mcd_ouster.yaml` | `superlio_mcd.yaml` | `mcd.yaml` |
 | Narrowwide VLP16 | `common/vlp16_narrowide.yaml` | 按话题、外参及坐标系核对后选择 | 按实际雷达视场设置 |
+| NarrowWide tracked（Livox MID-70 + VN-100） | `common/narrowwide_tracked.yaml` | 按话题、外参及坐标系核对后选择 | 按实际雷达视场设置 |
 
 传感器配置位于 `src/Location/SuperLIO/config/`；RPGO 配置位于 `src/RPGO/config/`：
 
@@ -172,6 +173,11 @@ ros2 bag play "$BAG" --clock --rate 1.0 \
 不能仅根据“室内/室外”替换传感器外参和描述子视场。UrbanNav 不应加载 `superlio_liloc.yaml` 或 `descriptor/liloc.yaml`。
 
 Unitree 的 adapter 默认接收 `/lio/cloud_world_dense`；前端需启用对应 dense 输出。通用输入契约是：同步的连续里程计与已去畸变点云，`cloud_coordinates` 必须与点云实际坐标系一致。
+
+`narrowwide_tracked.yaml` 使用官方 NarrowWide tracked-02 的 LiDAR–IMU 外参，
+同时保存完整全局地图、IMU/LiDAR 位姿和局部帧点云。tracked-02 的实测输出、
+RViz 视图和 planner-ros2 接入目录见
+[NarrowWide tracked-02 建图](docs/narrowwide_tracked_02_mapping.md)。
 
 ## 5. 自适应采样与 DALIO 实验模式
 

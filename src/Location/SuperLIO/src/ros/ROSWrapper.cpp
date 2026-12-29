@@ -102,6 +102,11 @@ LioConfig loadConfig(rclcpp::Node& node) {
   load_adaptive("d_gain_max", adaptive.d_gain_max);
   load_adaptive("min_leaf_size_m", adaptive.min_leaf_size_m);
   load_adaptive("max_leaf_size_m", adaptive.max_leaf_size_m);
+  config.dalio.monitor_gain = load("lio.dalio.weak_gain.enable", false);
+  config.dalio.stop_on_plateau = load("lio.dalio.weak_gain.early_stop", false);
+  config.dalio.min_gain = load("lio.dalio.weak_gain.min_gain", 0.02);
+  config.dalio.patience = load("lio.dalio.weak_gain.patience", 2);
+  config.dalio.min_batches = load("lio.dalio.weak_gain.min_batches", 3);
   config.dalio.enabled = load("lio.dalio.enable", false);
   config.dalio.batch_size = load("lio.dalio.batch_size", 256);
   config.dalio.dense_max_points = load("lio.dalio.dense_max_points", 8000);

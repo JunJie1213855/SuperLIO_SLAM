@@ -1,0 +1,82 @@
+# NarrowWide tracked robot: Livox MID-70 + VectorNav VN-100, ROS 2 bag topics.
+# LiDAR-IMU extrinsic follows the NarrowWide / GenZ-LIO tracked-02 configuration.
+/**:
+  ros__parameters:
+    lio:
+      map:
+        save_map: true
+        if_filter: false
+        save_map_dir: "/home/ros/ros_ws/SuperLIO-SLAM/maps/narrowwide_tracked_02"
+        map_name: "map.pcd"
+        ds_size: 0.25
+        save_interval: 500
+
+      ros:
+        lidar_topic: "/livox/lidar"
+        imu_topic: "/vectornav/IMU"
+
+      sensor:
+        lidar_type: 1
+        scan_line: 4
+        blind: 0.5
+        maxrange: 150.0
+        filter_rate: 1
+        enable_downsample: true
+        voxel_fliter_size: 0.25
+        gravity_norm: 9.810
+        imu_type: 1
+        imu_na: 0.1
+        imu_ng: 0.1
+        imu_nba: 0.0001
+        imu_nbg: 0.0001
+
+      downsample:
+        mode: adaptive
+        adaptive:
+          window_size: 5
+          scale_threshold_m: 30.0
+          setpoint_exponent: 2
+          min_points: 1000
+          max_points: 4000
+          min_leaf_size_m: 0.02
+          max_leaf_size_m: 0.3
+          error_sensitivity: 0.1
+          error_rate_sensitivity: 0.2
+          p_gain_min: 5.0e-06
+          p_gain_max: 5.0e-05
+          d_gain_min: 5.0e-08
+          d_gain_max: 5.0e-07
+
+      extrinsic:
+        # T_imu_lidar: LiDAR origin expressed in the IMU frame, identity rotation.
+        lidar_imu: [-0.017062, -0.003617, -0.019032, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+        odom_robo: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+      hash_map:
+        hash_capacity: 2000000
+        vox_resolution: 0.5
+
+      kf:
+        kf_type: 0
+        kf_max_iterations: 4
+        kf_align_gravity: true
+        kf_quit_eps: 0.001
+
+      output:
+        robot: false
+        plan_env_world: false
+        plan_env_body: false
+        ml_map: false
+        planner: false
+        map: true
+        dense: true
+        pub_step: 1
+
+      eva:
+        timer: true
+
+      dalio:
+        enable: false
+        min_eigenvalue: 20.0
+        batch_size: 256
+        dense_max_points: 8000

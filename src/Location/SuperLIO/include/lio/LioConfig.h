@@ -129,6 +129,12 @@ struct DalioConfig {
   int dense_max_points = 8000;
   // 6 维几何信息矩阵最小特征值的门限
   double min_eigenvalue = 20.0;
+  // Fraction of remaining variance removed in the previous weak subspace.
+  bool monitor_gain = false;
+  bool stop_on_plateau = false;
+  double min_gain = 0.02;
+  int patience = 2;
+  int min_batches = 3;
 };
 
 /**

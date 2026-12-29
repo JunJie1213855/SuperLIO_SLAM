@@ -1,4 +1,5 @@
 // Deterministic numerical replay: input records are exported by export_lio_input.py.
+#include <chrono>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -50,14 +51,19 @@ int main(int argc, char** argv) {
       MeasureGroup measurements;
       while(sync.tryPop(measurements)) {
         ++processed;
-        if (!frontend.processFrame(std::move(measurements), true)) continue;
+        const auto start = std::chrono::steady_clock::now();
+        if (!frontend.processFrame(std::move(measurements), false)) continue;
+        const double frame_ms = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - start).count();
         ++tracked;
         const auto state=frontend.filter().GetNavState();
         const auto q=state.R.coeffs();
         output << state.timestamp << ' ' << state.p.x() << ' ' << state.p.y() << ' ' << state.p.z()
                << ' ' << q[0] << ' ' << q[1] << ' ' << q[2] << ' ' << q[3] << '\n';
         const auto& work=frontend.observations().workspace();
-        std::cout << "FRAME " << state.timestamp << ' ' << work.plane_count << ' ' << 0 << '\n';
+        std::cout << "FRAME " << state.timestamp << ' ' << work.plane_count << ' ' << 0
+                  << ' ' << work.selected_points << ' ' << work.gain_batches << ' ' << work.plateau
+                  << ' ' << work.last_gain << ' ' << work.target_met << ' ' << frame_ms << '\n';
       }
     }
     if (!output) throw std::runtime_error("Trajectory write failed");
