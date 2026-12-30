@@ -1,5 +1,5 @@
 # SE(3)-LIO + UrbanNav 室外 的前端接口模板。
-# 外参属于传感器/数据集；Super-LIO 请使用已有 superlio_*.yaml 适配文件。
+# 外参属于传感器/数据集；Super-LIO 请使用已有 weg_lio_*.yaml 适配文件。
 loop_backend_node:
   ros__parameters:
     input_mode: topics

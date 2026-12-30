@@ -1,7 +1,7 @@
 # 原始 Super-LIO 与原始 Super-LIO + DA-LIO 对比（固定采样，RPGO 关闭）
 
 - 日期：2026-12-28
-- 代码位置：`src/Location/SuperLIO`
+- 代码位置：`src/Location/WEGLIO`
 - 代码版本：`9a8100e`
 - 平台：Intel Core i7-10750H（6 核 12 线程）、16 GiB 内存、Ubuntu 22.04、ROS 2 Humble、Release 构建
 - 数据：`ntu_day_10_os1_128`（324.68 s）和 `ntu_night_04_os1_128`（296.56 s）
@@ -12,12 +12,12 @@
 
 | 模式 | 传感器配置 | 采样 | DA-LIO | RPGO |
 | --- | --- | --- | --- | --- |
-| 原始 Super-LIO | [mcd_ouster.yaml](../src/Location/SuperLIO/config/common/mcd_ouster.yaml) | `fixed`，0.5 m | 关闭 | 关闭 |
-| Super-LIO + DA-LIO | [mcd_ouster_dalio.yaml](../src/Location/SuperLIO/config/common/mcd_ouster_dalio.yaml) | `fixed`，0.5 m | 开启，阈值 30、批大小 256、密集池 8000 | 关闭 |
+| 原始 Super-LIO | [mcd_ouster.yaml](../src/Location/WEGLIO/config/common/mcd_ouster.yaml) | `fixed`，0.5 m | 关闭 | 关闭 |
+| Super-LIO + DA-LIO | [mcd_ouster_dalio.yaml](../src/Location/WEGLIO/config/common/mcd_ouster_dalio.yaml) | `fixed`，0.5 m | 开启，阈值 30、批大小 256、密集池 8000 | 关闭 |
 
 日志级别为 `warn`，无 RViz、无逐点观测订阅、关闭地图保存。每条序列按 1.0 倍速完整回放一次。
 四次运行的实际回放倍率为 0.9999–1.0000，`target_rate_met`、`scan_coverage_met` 和
-`valid` 均为 true。计时来自 `lio.eva.timer: true`，资源采样只统计 `super_lio_node` 进程。
+`valid` 均为 true。计时来自 `lio.eva.timer: true`，资源采样只统计 `weg_lio_node` 进程。
 
 ## 2. 各阶段处理延时
 

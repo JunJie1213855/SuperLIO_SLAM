@@ -1,7 +1,7 @@
 # 自适应滤波 + DA-LIO + RPGO 开启/关闭对比（MCD NTU）
 
 - 日期：2026-12-27
-- 代码位置：`src/Location/SuperLIO`、`src/RPGO`
+- 代码位置：`src/Location/WEGLIO`、`src/RPGO`
 - 代码版本：`9a8100e`
 - 平台：Intel Core i7-10750H（6 核 12 线程）、16 GiB 内存、Ubuntu 22.04、ROS 2 Humble、Release 构建
 - 数据：`ntu_day_10_os1_128`（324.68 s）和 `ntu_night_04_os1_128`（296.56 s）
@@ -9,7 +9,7 @@
 ## 1. 实验设置
 
 Super-LIO 前端全部开启：自适应采样、逐批次观测（DA-LIO）和退化方向抑制，
-使用 [mcd_ouster_adaptive_dalio.yaml](../src/Location/SuperLIO/config/common/mcd_ouster_adaptive_dalio.yaml)：
+使用 [mcd_ouster_adaptive_dalio.yaml](../src/Location/WEGLIO/config/common/mcd_ouster_adaptive_dalio.yaml)：
 
 ```yaml
 lio.downsample.mode: adaptive
@@ -25,7 +25,7 @@ lio.dalio.dense_max_points: 8000
 | 类别 | 文件 |
 | --- | --- |
 | backend | [outdoor.yaml](../src/RPGO/config/backend/outdoor.yaml) |
-| adapter | [superlio_mcd.yaml](../src/RPGO/config/adapter/superlio_mcd.yaml) |
+| adapter | [weg_lio_mcd.yaml](../src/RPGO/config/adapter/weg_lio_mcd.yaml) |
 | descriptor | [mcd.yaml](../src/RPGO/config/descriptor/mcd.yaml) |
 | registration | [outdoor.yaml](../src/RPGO/config/registration/outdoor.yaml) |
 
@@ -66,8 +66,8 @@ RPGO 开启 `enable_loop_closing`，使用 SOLiD 描述子、`kimera_pcm` 图求
 
 ## 3. 资源占用
 
-RPGO 开启时同时统计 `super_lio_node` 和 `rpgo_backend_node` 两个进程；
-RPGO 关闭行是此前的 `super_lio_node` 单进程测量。CPU 以 100% 表示一个逻辑核，
+RPGO 开启时同时统计 `weg_lio_node` 和 `rpgo_backend_node` 两个进程；
+RPGO 关闭行是此前的 `weg_lio_node` 单进程测量。CPU 以 100% 表示一个逻辑核，
 合并峰值取逐采样点两进程之和的最大值。
 
 ### 3.1 ntu_day_10_os1_128

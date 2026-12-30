@@ -3,9 +3,9 @@
 - 日期：2026-12-28
 - 数据：`/home/ros/dataset/NarrowWide/tracked-02`
 - 平台：Teledyne FLIR PackBot 510、Livox MID-70、VectorNav VN-100
-- 传感器配置：[narrowwide_tracked.yaml](../src/Location/SuperLIO/config/common/narrowwide_tracked.yaml)
+- 传感器配置：[narrowwide_tracked.yaml](../src/Location/WEGLIO/config/common/narrowwide_tracked.yaml)
 - 运行模式：自适应采样开启，DA-LIO 关闭，RPGO 关闭
-- RViz 配置：[narrowwide_mapping.rviz](../src/Location/SuperLIO/rviz/narrowwide_mapping.rviz)
+- RViz 配置：[narrowwide_mapping.rviz](../src/Location/WEGLIO/rviz/narrowwide_mapping.rviz)
 
 ## 1. 输入与配置
 
@@ -78,7 +78,7 @@ IMU 系扫描：
 
 ![NarrowWide tracked-02 建图结果](images/narrowwide_tracked_02_rviz.png)
 
-静态查看使用 [narrowwide_map_view.rviz](../src/Location/SuperLIO/rviz/narrowwide_map_view.rviz)
+静态查看使用 [narrowwide_map_view.rviz](../src/Location/WEGLIO/rviz/narrowwide_map_view.rviz)
 和 [publish_mapping_view.py](../tools/publish_mapping_view.py)。该查看器当前仍在运行，
 RViz 窗口保留全局地图（灰白）、轨迹（绿）和 003000 号局部扫描（橙色）。
 
@@ -89,9 +89,9 @@ cd /home/ros/ros_ws/SuperLIO-SLAM
 source /opt/ros/humble/setup.bash
 source /home/ros/ros_ws/livox_ros/install/setup.bash
 source install/setup.bash
-ros2 launch super_lio_slam lio.launch.py \
-  sensor_config:="$PWD/src/Location/SuperLIO/config/common/narrowwide_tracked.yaml" \
-  rviz:=true rviz_config:="$PWD/src/Location/SuperLIO/rviz/narrowwide_mapping.rviz" \
+ros2 launch weg_lio lio.launch.py \
+  sensor_config:="$PWD/src/Location/WEGLIO/config/common/narrowwide_tracked.yaml" \
+  rviz:=true rviz_config:="$PWD/src/Location/WEGLIO/rviz/narrowwide_mapping.rviz" \
   use_sim_time:=true
 ```
 

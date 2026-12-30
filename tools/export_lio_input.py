@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export NarrowWide Velodyne/IMU bag to deterministic Super-LIO replay records.
+"""Export NarrowWide Velodyne/IMU bag to deterministic WEG-LIO replay records.
 
 Uses the current VLP16 profile: stride 3, 0..60 m range; signed point times
 normalized before thinning. Run after sourcing ROS. Intermediate data is little-endian.

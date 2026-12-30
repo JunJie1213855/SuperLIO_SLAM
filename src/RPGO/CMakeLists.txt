@@ -10,7 +10,7 @@ find_package(OpenMP REQUIRED)
 
 get_filename_component(RPGO_SOURCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}" REALPATH)
 get_filename_component(RPGO_SHARED_THIRD_PARTY_DIR "${RPGO_SOURCE_ROOT}/../../thirdparty" ABSOLUTE)
-get_filename_component(RPGO_LEGACY_THIRD_PARTY_DIR "${RPGO_SOURCE_ROOT}/../Location/SuperLIO/third_party" ABSOLUTE)
+get_filename_component(RPGO_LEGACY_THIRD_PARTY_DIR "${RPGO_SOURCE_ROOT}/../Location/WEGLIO/third_party" ABSOLUTE)
 
 # Upgrade the old defaults in existing build trees and retain custom paths.
 get_filename_component(RPGO_CACHED_THIRD_PARTY_DIR "${RPGO_THIRD_PARTY_DIR}" ABSOLUTE)
@@ -164,7 +164,7 @@ if(RPGO_BUILD_ROS2)
     foreach(legacy IN ITEMS slam.yaml unitree_slam.yaml adapter.yaml
         loop_indoor_gicp.yaml loop_outdoor_gicp.yaml se3_lio.yaml
         se3_lio_avia.yaml se3_lio_nclt.yaml se3_lio_unitree.yaml
-        superlio_unitree.yaml superlio_urbannav.yaml)
+        weg_lio_unitree.yaml weg_lio_urbannav.yaml)
       file(REMOVE "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/rpgo/config/${legacy}")
     endforeach()
   ]])

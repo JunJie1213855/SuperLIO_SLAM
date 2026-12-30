@@ -1,15 +1,15 @@
 # DA-LIO 实验性实现与结果报告
 
 - 日期：2026-12-27
-- 代码位置：`src/Location/SuperLIO`
+- 代码位置：`src/Location/WEGLIO`
 - 实验平台：Intel i7-10750H（6 核 12 线程）、15 GiB 内存、Ubuntu 22.04、ROS 2 Humble、Release 构建
-- 适用范围：SuperLIO 前端，不包含 RPGO 回环后端和参考地图重定位
+- 适用范围：WEGLIO 前端，不包含 RPGO 回环后端和参考地图重定位
 
 本报告记录当前工作区中 DA-LIO 实验分支的实现方式、并行化改动、观测诊断能力，以及 UrbanNav 和 MCD NTU 数据集上的速度、内存和精度测量结果。
 
 ## 1. 概述
 
-DA-LIO（代码中称为 `DALIO`，由 `lio.dalio.enable` 控制）是 SuperLIO 普通点到面 ESKF 路径之外的一个实验模式。它保留相同的 IMU 传播、去畸变、局部体素地图和 18 维迭代 ESKF，但在观测阶段增加了：
+DA-LIO（代码中称为 `DALIO`，由 `lio.dalio.enable` 控制）是 WEGLIO 普通点到面 ESKF 路径之外的一个实验模式。它保留相同的 IMU 传播、去畸变、局部体素地图和 18 维迭代 ESKF，但在观测阶段增加了：
 
 1. 按批选点：不是把当前扫描全部点直接送入一次更新，而是按固定随机顺序分批处理候选点，直到位姿信息矩阵的最小特征值达到阈值；
 2. 退化方向投影：在位姿信息矩阵的特征空间中只保留满足阈值的强方向，把弱方向的雅可比投影掉；
@@ -17,7 +17,7 @@ DA-LIO（代码中称为 `DALIO`，由 `lio.dalio.enable` 控制）是 SuperLIO 
 
 该模式默认关闭。普通路径和 DALIO 路径共用同一套状态传播、地图插入、时间同步和输出逻辑。
 
-实现入口是 [super_lio.cpp](../../src/Location/SuperLIO/src/lio/super_lio.cpp) 中的 `SuperLIO::Observe()` 和 `SuperLIO::ObserveDalio()`。
+实现入口是 [weg_lio.cpp](../../src/Location/WEGLIO/src/lio/weg_lio.cpp) 中的 `WEGLIO::Observe()` 和 `WEGLIO::ObserveDalio()`。
 
 ## 2. 实现结构
 
@@ -47,9 +47,9 @@ lio.dalio.dense_max_points: 8000
 
 | 配置 | 传感器/数据 | 阈值 | 批大小 |
 | --- | --- | ---: | ---: |
-| [vlp16_narrowide_dalio.yaml](../../src/Location/SuperLIO/config/common/vlp16_narrowide_dalio.yaml) | VLP16 NarrowWide | 60 | 1000 |
-| [urbannav_dalio.yaml](../../src/Location/SuperLIO/config/common/urbannav_dalio.yaml) | UrbanNav VLP32 | 30 | 256 |
-| [mcd_ouster_dalio.yaml](../../src/Location/SuperLIO/config/common/mcd_ouster_dalio.yaml) | MCD NTU Ouster OS1-128 | 30 | 256 |
+| [vlp16_narrowide_dalio.yaml](../../src/Location/WEGLIO/config/common/vlp16_narrowide_dalio.yaml) | VLP16 NarrowWide | 60 | 1000 |
+| [urbannav_dalio.yaml](../../src/Location/WEGLIO/config/common/urbannav_dalio.yaml) | UrbanNav VLP32 | 30 | 256 |
+| [mcd_ouster_dalio.yaml](../../src/Location/WEGLIO/config/common/mcd_ouster_dalio.yaml) | MCD NTU Ouster OS1-128 | 30 | 256 |
 
 `min_eigenvalue` 的物理意义是未加权位姿信息矩阵
 
@@ -73,7 +73,7 @@ H = \sum_j J_j J_j^\top
 
 关联函数对每个候选点执行地图 KNN、平面拟合、残差门限、雅可比计算。选点阶段允许提前停止，所以批次循环本身保持串行；批内的候选点面关联使用 TBB 并行。
 
-候选点面关联的并行实现见 [super_lio.cpp](../../src/Location/SuperLIO/src/lio/super_lio.cpp) 中的 `associate_indices()`。并行结果按原批次顺序合并，因此固定随机顺序、`selected` 前缀和每批后的阈值判断仍与顺序实现保持一致。
+候选点面关联的并行实现见 [weg_lio.cpp](../../src/Location/WEGLIO/src/lio/weg_lio.cpp) 中的 `associate_indices()`。并行结果按原批次顺序合并，因此固定随机顺序、`selected` 前缀和每批后的阈值判断仍与顺序实现保持一致。
 
 ### 2.4 数学形式
 
@@ -125,7 +125,7 @@ $$A=\sum_j\frac{J_j^\parallel J_j^{\parallel\top}}{\sigma_j^2},\qquad b=-\sum_j\
 - 迭代内逐行投影、方差和信息矩阵累加：TBB 加线程局部队列归并；
 - 选点的批次循环、每批后的特征值判断和 ESKF 状态迭代：保持串行，因为这些步骤逐步决定下一批输入。
 
-并行化改动对应 [super_lio.cpp](../../src/Location/SuperLIO/src/lio/super_lio.cpp) 中的 `associate_indices()` 和 `tbb::enumerable_thread_specific<ThreadACC>` 累加逻辑。
+并行化改动对应 [weg_lio.cpp](../../src/Location/WEGLIO/src/lio/weg_lio.cpp) 中的 `associate_indices()` 和 `tbb::enumerable_thread_specific<ThreadACC>` 累加逻辑。
 
 ### 2.7 诊断与观测统计
 
@@ -162,7 +162,7 @@ $$A=\sum_j\frac{J_j^\parallel J_j^{\parallel\top}}{\sigma_j^2},\qquad b=-\sum_j\
 - DALIO 模式：`mcd_ouster_dalio.yaml`
 - 无 RViz、无逐点观测订阅、日志级别 `warn`
 - 每种模式各完成一次完整序列
-- 内存仅统计 `super_lio_node` 进程，通过 `/proc/<pid>/status` 每 0.5 s 读取 `VmRSS`/`VmHWM`
+- 内存仅统计 `weg_lio_node` 进程，通过 `/proc/<pid>/status` 每 0.5 s 读取 `VmRSS`/`VmHWM`
 - 精度真值：`pose_inW.csv`，先用 `atv_calib.yaml` 将 VN100 body 真值变换到 Ouster IMU 坐标系：
 
 $$T_{W,\mathrm{os\_imu}} = T_{W,\mathrm{body}} \cdot T_{\mathrm{body},\mathrm{os\_imu}}$$
@@ -246,7 +246,7 @@ DALIO 的 `StateProcess` 从并行化前的 **3.115 ms** 降至 **1.783 ms**（�
 
 ### 5.2 内存
 
-只统计 `super_lio_node` 进程，不含 bag player 和 odometry 记录脚本。
+只统计 `weg_lio_node` 进程，不含 bag player 和 odometry 记录脚本。
 
 | 模式 | 平均 RSS | 峰值 RSS |
 | --- | ---: | ---: |
@@ -306,8 +306,8 @@ source /opt/ros/humble/setup.bash
 source /home/ros/ros_ws/livox_ros/install/setup.bash
 source "$WS_DIR/install/setup.bash"
 
-ros2 launch super_lio_slam lio.launch.py \
-  sensor_config:="$WS_DIR/src/Location/SuperLIO/config/common/urbannav_dalio.yaml" \
+ros2 launch weg_lio lio.launch.py \
+  sensor_config:="$WS_DIR/src/Location/WEGLIO/config/common/urbannav_dalio.yaml" \
   use_sim_time:=true rviz:=false log_level:=warn
 ```
 
@@ -324,8 +324,8 @@ ros2 bag play /home/ros/dataset/UrbanNav/2020-03-14-16-45-35 \
 ### 8.2 MCD
 
 ```bash
-ros2 launch super_lio_slam lio.launch.py \
-  sensor_config:="$WS_DIR/src/Location/SuperLIO/config/common/mcd_ouster_dalio.yaml" \
+ros2 launch weg_lio lio.launch.py \
+  sensor_config:="$WS_DIR/src/Location/WEGLIO/config/common/mcd_ouster_dalio.yaml" \
   use_sim_time:=true rviz:=false log_level:=warn
 ```
 
@@ -339,13 +339,13 @@ ros2 bag play /home/ros/dataset/MCD/ntu_day_10_os1_128 \
 
 ## 9. 相关文件
 
-- 实现：[super_lio.cpp](../../src/Location/SuperLIO/src/lio/super_lio.cpp)、[super_lio.h](../../src/Location/SuperLIO/include/lio/super_lio.h)
-- 计时：[timer.h](../../src/Location/SuperLIO/include/common/timer.h)
-- 观测消息：[ObservationCount.msg](../../src/Location/SuperLIO/msg/ObservationCount.msg)
-- MCD 配置：[mcd_ouster_dalio.yaml](../../src/Location/SuperLIO/config/common/mcd_ouster_dalio.yaml)
-- UrbanNav 配置：[urbannav_dalio.yaml](../../src/Location/SuperLIO/config/common/urbannav_dalio.yaml)
+- 实现：[weg_lio.cpp](../../src/Location/WEGLIO/src/lio/weg_lio.cpp)、[weg_lio.h](../../src/Location/WEGLIO/include/lio/weg_lio.h)
+- 计时：[timer.h](../../src/Location/WEGLIO/include/common/timer.h)
+- 观测消息：[ObservationCount.msg](../../src/Location/WEGLIO/msg/ObservationCount.msg)
+- MCD 配置：[mcd_ouster_dalio.yaml](../../src/Location/WEGLIO/config/common/mcd_ouster_dalio.yaml)
+- UrbanNav 配置：[urbannav_dalio.yaml](../../src/Location/WEGLIO/config/common/urbannav_dalio.yaml)
 - 在线指标查看器：[online_view_metrics.py](../../tools/online_view_metrics.py)、[metrics.yaml](../../tools/configs/metrics.yaml)
-- UrbanNav 结果：[urbannav_parallel_summary.md](../../test_results/superlio_timing/urbannav_parallel_summary.md)
+- UrbanNav 结果：[urbannav_parallel_summary.md](../../test_results/weg_lio_timing/urbannav_parallel_summary.md)
 - MCD 结果：[summary.md](../../test_results/mcd_eval/summary.md)、[summary.csv](../../test_results/mcd_eval/summary.csv)
 
 ## 10. 自适应采样测量
@@ -359,4 +359,4 @@ DA-LIO 固定开启时，自适应滤波关闭/开启的对比见
 默认自适应关闭、RPGO 关闭时，原始 Super-LIO 与 Super-LIO + DA-LIO 的对比见
 [原始 Super-LIO 与 DA-LIO 对比](da_lio_fixed_compare.md)。
 原始、自适应滤波、DA-LIO 四种组合的统一对比见
-[Super-LIO 组合对比](superlio_combination_compare.md)。
+[Super-LIO 组合对比](weg_lio_combination_compare.md)。

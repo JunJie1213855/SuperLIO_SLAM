@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record Super-LIO mapping data: poses, body-frame scans and LiDAR-frame scans.
+"""Record WEG-LIO mapping data: poses, body-frame scans and LiDAR-frame scans.
 
 Subscribes to /lio/odom and /lio/cloud_world_dense.  Each dense world scan is
 paired with the IMU pose of the same stamp and saved twice: in the IMU/body
@@ -88,7 +88,7 @@ def cloud_xyz_intensity(message):
 
 class MappingRecorder(Node):
     def __init__(self, args, extrinsic):
-        super().__init__('super_lio_mapping_recorder')
+        super().__init__('weg_lio_mapping_recorder')
         self.args = args
         self.extrinsic = extrinsic
         self.output = Path(args.output)

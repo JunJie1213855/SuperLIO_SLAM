@@ -1,4 +1,4 @@
-# Super-LIO 自适应采样 + DALIO 弱方向收益早停
+# WEG-LIO 自适应采样 + DALIO 弱方向收益早停
 
 选择 common/mcd_ouster_adaptive_dalio_gain.yaml 可开启实验。原有 common/mcd_ouster_adaptive_dalio.yaml 为基线。也可以在 lio.dalio 下加入以下子项，保持 enable: true 的 DALIO 父开关。
 

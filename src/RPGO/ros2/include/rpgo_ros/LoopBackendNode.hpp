@@ -18,7 +18,7 @@
 
 namespace rpgo_ros {
 // ROS transport adapter only. Retrieval, registration, graph state and workers
-// live in RPGO and do not depend on this node or the SuperLIO frontend.
+// live in RPGO and do not depend on this node or the WEGLIO frontend.
 class LoopBackendNode final : public rclcpp::Node {
 public:
   void finishSession();

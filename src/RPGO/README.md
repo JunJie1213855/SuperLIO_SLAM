@@ -1,8 +1,8 @@
 # RPGO
 
-独立的松耦合回环与位姿图优化库。核心依赖 Eigen、PCL、small_gicp、Scan Context、SOLiD 和 GTSAM；PCM 与求解器源码已由 Kimera-RPGO 移植并内置；不依赖 ROS、SuperLIO、IMU 状态或前端内部地图。ROS 2 适配层是同名的独立 `rpgo` 包。
+独立的松耦合回环与位姿图优化库。核心依赖 Eigen、PCL、small_gicp、Scan Context、SOLiD 和 GTSAM；PCM 与求解器源码已由 Kimera-RPGO 移植并内置；不依赖 ROS、WEGLIO、IMU 状态或前端内部地图。ROS 2 适配层是同名的独立 `rpgo` 包。
 
-工作区路径为 `src/RPGO`。可直接运行的 SuperLIO / SE3LIO 启动、bag 播放与地图保存步骤见 [Quickstart 在线回环示例](../../docs/quickstart.md#三urbannav-在线回环与地图保存)。通过 [独立描述子配置](#描述子独立配置) 选择 SC/SOLiD，通过 `session_dir` 启用 Session 录制。录制目录在正常退出时完成；默认分箱格式支持现有离线对齐，自定义几何的限制见配置说明。见 [四阶段流程](../../docs/quickstart.md#二unitree-四阶段流程)。
+工作区路径为 `src/RPGO`。可直接运行的 WEGLIO / SE3LIO 启动、bag 播放与地图保存步骤见 [Quickstart 在线回环示例](../../docs/quickstart.md#三urbannav-在线回环与地图保存)。通过 [独立描述子配置](#描述子独立配置) 选择 SC/SOLiD，通过 `session_dir` 启用 Session 录制。录制目录在正常退出时完成；默认分箱格式支持现有离线对齐，自定义几何的限制见配置说明。见 [四阶段流程](../../docs/quickstart.md#二unitree-四阶段流程)。
 
 ## 目录与职责
 
@@ -37,7 +37,7 @@ RPGO/
 
 `registration_device` 使用 `cpu`。`registration_num_threads` 控制多线程算法的并行度，`registration_voxel_resolution_m` 控制 VGICP 的内部体素尺寸。
 VGICP 搜索当前体素及 6 个面邻接体素，以保持跨体素边界处的对应关系。
-RPGO 回环和 SuperLIO 重定位共用同一个精配准入口，使用同一套覆盖率、MSE、修正幅度和几何退化检查。
+RPGO 回环和 WEGLIO 重定位共用同一个精配准入口，使用同一套覆盖率、MSE、修正幅度和几何退化检查。
 
 ## 构建
 
@@ -111,12 +111,12 @@ GICP 日志使用 ANSI 局部颜色和首字母大写的字段名：`Initial`、
 
 为保持里程计链与回环边可区分，后端仅检索非相邻历史节点。在线节点持续复用内存中的因子图和 iSAM2 状态。新关键帧只添加相邻里程计边，新回环只将 PCM 选中集合中变化的回环因子提交给 iSAM2。PCM 重选回环时，iSAM2 会移除旧集合中被撤销的因子。长序列可查看计时文件中的 `pgo` 阶段。离线 Session 补检的 `kimera_pcm` 仍使用批量 LM。
 
-## 连接 SuperLIO 或其他 LIO
+## 连接 WEGLIO 或其他 LIO
 
-先启动所选 LIO。SuperLIO 示例：
+先启动所选 LIO。WEGLIO 示例：
 
 ```bash
-ros2 launch super_lio_slam vlp32.launch.py rviz:=true
+ros2 launch weg_lio vlp32.launch.py rviz:=true
 # 另一个终端启动 RPGO，默认使用 CPU GICP
 ros2 launch rpgo rpgo.launch.py
 # 选择 VGICP
@@ -131,10 +131,10 @@ SE(3)-LIO 使用 `ros2 launch se3_lio run.launch.py` 启动前端，在另一个
 
 | 数据集 | Super-LIO 适配器 | SE(3)-LIO 适配器 |
 | --- | --- | --- |
-| Unitree L1 | [superlio_unitree.yaml](config/adapter/superlio_unitree.yaml) | [se3_lio_unitree.yaml](config/adapter/se3_lio_unitree.yaml) |
-| UrbanNav | [superlio_urbannav.yaml](config/adapter/superlio_urbannav.yaml) | [se3_lio.yaml](config/adapter/se3_lio.yaml) |
+| Unitree L1 | [weg_lio_unitree.yaml](config/adapter/weg_lio_unitree.yaml) | [se3_lio_unitree.yaml](config/adapter/se3_lio_unitree.yaml) |
+| UrbanNav | [weg_lio_urbannav.yaml](config/adapter/weg_lio_urbannav.yaml) | [se3_lio.yaml](config/adapter/se3_lio.yaml) |
 
-RViz 配置按前端选择。 [SE(3)-LIO RViz](ros2/rviz/se3_lio.rviz) · [Super-LIO RViz](ros2/rviz/superlio.rviz)
+RViz 配置按前端选择。 [SE(3)-LIO RViz](ros2/rviz/se3_lio.rviz) · [Super-LIO RViz](ros2/rviz/weg_lio.rviz)
 
 完整启动和播放命令见 Quickstart。 [Unitree](../../docs/quickstart.md#二unitree-四阶段流程) · [UrbanNav](../../docs/quickstart.md#三urbannav-在线回环与地图保存)
 
@@ -271,7 +271,7 @@ config/
 
 原有 `slam.yaml`、`unitree_slam.yaml`、`sc.yaml`、`solid*.yaml`、`loop_*_gicp.yaml`
 及前端专用 adapter 仍保留，供已有任务和单独调参使用。Super-LIO 的话题和坐标系
-不同，使用 `adapter/superlio_unitree.yaml` 或 `adapter/superlio_urbannav.yaml`；
+不同，使用 `adapter/weg_lio_unitree.yaml` 或 `adapter/weg_lio_urbannav.yaml`；
 其余三类仍选择对应场景。不能仅凭室内/室外名称，把 SE(3)-LIO adapter 用于 Super-LIO。
 
 ### 室内 / 室外参数对比
@@ -568,7 +568,7 @@ SOLiD 实现对高度分箱做边界钳制，错误的视场会使部分高度�
 KISS-Matcher 位于 [工作区 thirdparty](../../thirdparty/README.md)，依赖 Eigen3、TBB、OpenMP、ROBIN（含 PMC）、FLANN 和 LZ4。构建命令如下。
 
 ```bash
-colcon build --executor sequential --packages-select rpgo super_lio_slam
+colcon build --executor sequential --packages-select rpgo weg_lio
 source install/setup.bash
 ```
 

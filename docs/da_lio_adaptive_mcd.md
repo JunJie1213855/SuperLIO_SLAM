@@ -1,10 +1,10 @@
 # 自适应采样下的 DA-LIO 对比测量（MCD NTU）
 
 - 日期：2026-12-27
-- 代码位置：`src/Location/SuperLIO`
+- 代码位置：`src/Location/WEGLIO`
 - 代码版本：`9a8100e`
 - 平台：Intel Core i7-10750H（6 核 12 线程）、16 GiB 内存、Ubuntu 22.04、ROS 2 Humble、Release 构建
-- 测量对象：`super_lio_node` 前端；不包含 RPGO、回环、重定位和 RViz
+- 测量对象：`weg_lio_node` 前端；不包含 RPGO、回环、重定位和 RViz
 - 数据：`/home/ros/dataset/MCD/ntu_day_10_os1_128`（324.68 s，3248 帧点云）和
   `/home/ros/dataset/MCD/ntu_night_04_os1_128`（296.56 s，2966 帧点云）
 
@@ -15,18 +15,18 @@
 
 | 模式 | 传感器配置 | DA-LIO |
 | --- | --- | --- |
-| DA-LIO 关闭 | [mcd_ouster_adaptive.yaml](../src/Location/SuperLIO/config/common/mcd_ouster_adaptive.yaml) | `lio.dalio.enable: false`（默认） |
-| DA-LIO 开启 | [mcd_ouster_adaptive_dalio.yaml](../src/Location/SuperLIO/config/common/mcd_ouster_adaptive_dalio.yaml) | 阈值 30、批大小 256、密集池上限 8000 |
+| DA-LIO 关闭 | [mcd_ouster_adaptive.yaml](../src/Location/WEGLIO/config/common/mcd_ouster_adaptive.yaml) | `lio.dalio.enable: false`（默认） |
+| DA-LIO 开启 | [mcd_ouster_adaptive_dalio.yaml](../src/Location/WEGLIO/config/common/mcd_ouster_adaptive_dalio.yaml) | 阈值 30、批大小 256、密集池上限 8000 |
 
 其他配置相同：主题 `/os_cloud_node/points`、`/os_cloud_node/imu`，日志级别 `warn`，
 关闭地图保存，无 RViz，无 `/lio/observation/points` 或 `/lio/observation/metrics` 订阅。
 两个序列各按 1.0 倍速完整回放；每个模式每条序列一次运行。回放脚本为
-[benchmark_lio.py](../src/Location/SuperLIO/scripts/benchmark_lio.py)，以原始 CDR 字节发布消息，
+[benchmark_lio.py](../src/Location/WEGLIO/scripts/benchmark_lio.py)，以原始 CDR 字节发布消息，
 每 0.25 s 采样一次被测进程的 `/proc` 数据。四次运行的实际回放倍率均为 0.9999–1.0000，
 `target_rate_met`、`scan_coverage_met` 和 `valid` 均为 true。
 
 表内计时来自节点自带的 `lio.eva.timer: true`，标签含义见
-[Super-LIO README](../src/Location/SuperLIO/README.md#处理时间统计)。
+[Super-LIO README](../src/Location/WEGLIO/README.md#处理时间统计)。
 `downsample_avg` 为降采样体素滤波，`undistort` 为 IMU 前向传播与点云去畸变，
 `batch_select` 为 DA-LIO 初始分批选点，`state_estimation` 为一次 ESKF 迭代更新
 （包含其内部点面关联、矩阵构建和状态更新），`map_update` 为局部体素地图插入。
@@ -148,10 +148,10 @@ source /opt/ros/humble/setup.bash
 source install/setup.bash
 export ROS_LOG_DIR="$PWD/results/_roslog"
 
-python3 src/Location/SuperLIO/scripts/benchmark_lio.py \
-  --executable "$PWD/build/super_lio_slam/super_lio_node" \
+python3 src/Location/WEGLIO/scripts/benchmark_lio.py \
+  --executable "$PWD/build/weg_lio/weg_lio_node" \
   --bag /home/ros/dataset/MCD/ntu_night_04_os1_128 \
-  --config "$PWD/src/Location/SuperLIO/config/common/mcd_ouster_adaptive_dalio.yaml" \
+  --config "$PWD/src/Location/WEGLIO/config/common/mcd_ouster_adaptive_dalio.yaml" \
   --output "$PWD/results/mcd_adaptive/night_on" \
   --rate 1 --node-log-level warn
 ```

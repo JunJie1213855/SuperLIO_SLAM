@@ -113,7 +113,7 @@ namespace rpgo
     std::string reason;
   };
 
-  // No ROS, SuperLIO, IMU filter or frontend state is required by this API.
+  // No ROS, WEGLIO, IMU filter or frontend state is required by this API.
   // The implementation owns its filtered cloud copies and an asynchronous,
   // bounded detection queue. Queue eviction never removes graph nodes.
   class Backend

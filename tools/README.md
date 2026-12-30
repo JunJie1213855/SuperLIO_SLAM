@@ -24,10 +24,10 @@ source /opt/ros/humble/setup.bash
 source install/setup.bash
 ```
 
-终端 1：保留原有 SuperLIO 启动方式，例如：
+终端 1：保留原有 WEGLIO 启动方式，例如：
 
 ```bash
-ros2 launch super_lio_slam vlp16.launch.py
+ros2 launch weg_lio vlp16.launch.py
 ```
 
 终端 2：启动真值发布：
@@ -51,7 +51,7 @@ RViz 中：
 1. Fixed Frame 设为 `world`。
 2. 添加 Path，Topic 设为 `/groundtruth/path`，建议绿色，与 `/lio/path` 使用不同颜色。
 3. 添加 Odometry，Topic 设为 `/groundtruth/odom`；Keep 设为 1，Position/Angle Tolerance 设为 0。
-4. RViz 使用 bag 时钟：可通过 `ros2 param set /super_lio_rviz use_sim_time true` 设置，
+4. RViz 使用 bag 时钟：可通过 `ros2 param set /weg_lio_rviz use_sim_time true` 设置，
    节点名不同则使用其实际名称。真值脚本默认已启用 `use_sim_time`。
 
 ## 选项与比较边界
@@ -92,13 +92,13 @@ TUM 位姿、LiDAR 系局部点云、IMU/body 系局部点云和扫描索引：
 ```bash
 python3 tools/record_mapping.py \
   --output maps/<run> \
-  --config src/Location/SuperLIO/config/common/narrowwide_tracked.yaml \
+  --config src/Location/WEGLIO/config/common/narrowwide_tracked.yaml \
   --bag /home/ros/dataset/NarrowWide/tracked-02
 ```
 
 `publish_mapping_view.py` 将已保存的全局点云、轨迹和一帧局部扫描发布到
 `/mapping/global_map`、`/mapping/trajectory`、`/mapping/local_scan`，配合
-`src/Location/SuperLIO/rviz/narrowwide_map_view.rviz` 可在 RViz 中离线查看：
+`src/Location/WEGLIO/rviz/narrowwide_map_view.rviz` 可在 RViz 中离线查看：
 
 ```bash
 python3 tools/publish_mapping_view.py \

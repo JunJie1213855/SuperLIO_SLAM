@@ -5,7 +5,7 @@
 - 旧版：`/home/ros/ros_ws/LIO-SLAM-ROS2`，commit `434c431`
 - 当前版：`/home/ros/ros_ws/SuperLIO-SLAM`，commit `ef0df4e`
 - 配置：两版都使用当前工作区的
-  [narrowwide_tracked.yaml](../src/Location/SuperLIO/config/common/narrowwide_tracked.yaml)
+  [narrowwide_tracked.yaml](../src/Location/WEGLIO/config/common/narrowwide_tracked.yaml)
 - 运行条件：同一 bag、1.0 倍速完整回放，自适应采样开启，DA-LIO 关闭，RPGO 关闭，
   日志级别 `warn`；两版都处理了 5780 个 IMU/扫描帧，`valid=true`。
 - 说明：旧版工作区停留在 `434c431`，未包含当前工作区后续的时间戳处理等提交；
@@ -92,6 +92,6 @@ NarrowWide 官方 README 已确认 tracked robot 的真值是 VectorNav VN-100 I
 - 因此这次对比中，当前 Super-LIO 的主要改进是长序列末端的鲁棒性；正常段的精度
   提升较小。
 
-原始结果：`results/narrowwide_old_superlio/old_adaptive/`（旧版）、
+原始结果：`results/narrowwide_old_weg_lio/old_adaptive/`（旧版）、
 `results/narrowwide_tracked_02_accuracy/`（当前版）和
-`results/narrowwide_old_superlio/accuracy_comparison.json`（统一评估结果）。
+`results/narrowwide_old_weg_lio/accuracy_comparison.json`（统一评估结果）。

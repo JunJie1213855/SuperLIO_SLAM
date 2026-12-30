@@ -1,15 +1,20 @@
-# SuperLIO-SLAM
+# WEG-LIO
 
-ROS 2 Humble 下的 **Super-LIO 前端 + RPGO 回环与位姿图优化**独立工作区。
+**WEG-LIO** (Weak-Direction Evidence-Guided LiDAR–Inertial Odometry) is a fork of [Super-LIO](https://github.com/Liansheng-Wang/Super-LIO) for ROS 2 Humble with support for the RoboSense Airy. It draws on [GenZ-LIO](https://github.com/cocel-postech/genz-lio) for adaptive voxel downsampling and [DA-LIO](docs/da_lio_experiment.md) for degeneracy-aware observation selection and update suppression. WEG-LIO tracks how much each batch of observations improves the least-constrained directions and stops selecting points when the gain falls below a configurable threshold.
 
-本目录从 `LIO-SLAM-ROS2` 复制所需源码和直接依赖，保留原有相对路径与算法实现。当前仅包含两个 ROS 包：`super_lio_slam` 和 `rpgo`；不包含 SE(3)-LIO、GLIM、HBA/BALM、终身地图更新等其他系统。SC/SOLiD 在这里作为 RPGO 的描述子核心使用，不提供独立 SOLiD ROS 节点。
+ROS 2 Humble 下的 **WEG-LIO 前端 + RPGO 回环与位姿图优化**独立工作区。
+
+**WEG-LIO**（Weak-Direction Evidence-Guided LiDAR–Inertial Odometry）基于 Super-LIO，逐批累加观测信息，根据弱方向的信息增益决定是否提前停止选点。参见[弱方向早停配置](docs/weak_gain.md)。
+
+本目录从 `LIO-SLAM-ROS2` 复制所需源码和直接依赖，保留原有相对路径与算法实现。当前仅包含两个 ROS 包：`weg_lio` 和 `rpgo`；不包含 SE(3)-LIO、GLIM、HBA/BALM、终身地图更新等其他系统。SC/SOLiD 在这里作为 RPGO 的描述子核心使用，不提供独立 SOLiD ROS 节点。
 
 ## 1. 算法与目录
 
 ```text
 LiDAR + IMU
-  → Super-LIO：同步、初始化、IMU 传播、去畸变
+  → WEG-LIO：同步、初始化、IMU 传播、去畸变
   → 固定 / GenZ 自适应采样
+  → 可选 DALIO 逐批选点与弱方向收益早停
   → 点到面迭代 ESKF、OctVox 局部地图
   → 点云与原始里程计
       → RPGO：关键帧、SC / SOLiD 检索
@@ -22,7 +27,7 @@ LiDAR + IMU
 SuperLIO-SLAM/
 ├── colcon_defaults.yaml                  包发现、Release、GTSAM ABI 与 RPATH
 ├── src/
-│   ├── Location/SuperLIO/                Super-LIO、重定位、配置及观测曲线脚本
+│   ├── Location/WEGLIO/                WEG-LIO、重定位、配置及观测曲线脚本
 │   ├── RPGO/                            在线回环、图优化、Session 与离线补检
 │   └── Descriptor/
 │       ├── SC/cpp/module/Scancontext/    Scan Context 核心
@@ -32,7 +37,7 @@ SuperLIO-SLAM/
     └── kiss-matcher-simplify/            粗配准
 ```
 
-Super-LIO 保留原始里程计坐标系 `world`，发布 `world → imu`；RPGO 发布 `map → world`，不向前端 ESKF 回写闭环校正。RPGO 用相邻原始位姿的相对运动接续上一节点的优化位姿：
+WEG-LIO 保留原始里程计坐标系 `world`，发布 `world → imu`；RPGO 发布 `map → world`，不向前端 ESKF 回写闭环校正。RPGO 用相邻原始位姿的相对运动接续上一节点的优化位姿：
 
 ```text
 Z_(i-1,i) = inverse(O_(i-1)) * O_i
@@ -63,10 +68,10 @@ colcon build --executor sequential
 source install/setup.sh
 ```
 
-`colcon list` 应识别 `rpgo`、`super_lio_slam`。依赖库仍需系统安装；本目录不是包含所有系统依赖的离线安装包。只重新编译指定包时：
+`colcon list` 应识别 `rpgo`、`weg_lio`。依赖库仍需系统安装；本目录不是包含所有系统依赖的离线安装包。只重新编译指定包时：
 
 ```bash
-colcon build --executor sequential --packages-select rpgo super_lio_slam
+colcon build --executor sequential --packages-select rpgo weg_lio
 ```
 
 根目录默认配置统一使用 `/usr/local/lib/cmake/GTSAM` 和 `/usr/local/lib` 的运行路径。不要混用另一套 GTSAM 的头文件和库。其他机器需要修改默认配置中的安装路径。命令行传入 `--cmake-args` 会替换默认参数列表，应保留 ABI 与 RPATH 设置。
@@ -84,12 +89,12 @@ MAKEFLAGS=-j2 colcon build --executor sequential
 ```bash
 source install/setup.sh
 ctest --test-dir build/rpgo --output-on-failure
-ctest --test-dir build/super_lio_slam --output-on-failure
+ctest --test-dir build/weg_lio --output-on-failure
 ```
 
 测试目标是否生成由 CMake 测试选项控制。源码复制校验与包发现检查不等于新工作区已经通过编译或数据集测试。
 
-## 3. UrbanNav：Super-LIO + RPGO
+## 3. UrbanNav：WEG-LIO + RPGO
 
 以下三个终端均先执行：
 
@@ -103,8 +108,8 @@ source install/setup.sh
 显式指定 UrbanNav 配置，避免误用 VLP16 或 LiLOC 配置：
 
 ```bash
-ros2 launch super_lio_slam lio.launch.py \
-  sensor_config:="$PWD/src/Location/SuperLIO/config/common/urbannav.yaml" \
+ros2 launch weg_lio lio.launch.py \
+  sensor_config:="$PWD/src/Location/WEGLIO/config/common/urbannav.yaml" \
   use_sim_time:=true rviz:=false
 ```
 
@@ -120,14 +125,14 @@ mkdir -p "$RUN"
 
 ros2 launch rpgo rpgo.launch.py \
   backend_config:="$PWD/src/RPGO/config/backend/outdoor.yaml" \
-  adapter_config:="$PWD/src/RPGO/config/adapter/superlio_urbannav.yaml" \
+  adapter_config:="$PWD/src/RPGO/config/adapter/weg_lio_urbannav.yaml" \
   descriptor_config:="$PWD/src/RPGO/config/descriptor/outdoor.yaml" \
   registration_config:="$PWD/src/RPGO/config/registration/outdoor.yaml" \
   descriptor:=solid enable_loop_closing:=true \
   coarse_registration_method:=kiss_matcher \
   registration_num_threads:=2 graph_solver:=kimera_pcm \
   use_sim_time:=true rviz:=true \
-  rviz_config:="$PWD/src/RPGO/ros2/rviz/superlio.rviz" \
+  rviz_config:="$PWD/src/RPGO/ros2/rviz/weg_lio.rviz" \
   session_dir:="$RUN/session" \
   save_map_path:="$RUN/optimized_map.pcd" \
   save_map_on_shutdown:=true
@@ -152,16 +157,16 @@ ros2 bag play "$BAG" --clock --rate 1.0 \
 
 ## 4. 其他数据集与四类 RPGO 配置
 
-| 数据 | Super-LIO 传感器配置 | RPGO adapter | RPGO descriptor |
+| 数据 | WEG-LIO 传感器配置 | RPGO adapter | RPGO descriptor |
 |---|---|---|---|
-| UrbanNav | `common/urbannav.yaml` | `superlio_urbannav.yaml` | `outdoor.yaml` |
-| Unitree L1 | `common/unitree_l1.yaml` | `superlio_unitree.yaml` | `solid_unitree.yaml` |
-| LiLOC | `common/liloc.yaml` | `superlio_liloc.yaml` | `liloc.yaml` |
-| MCD Ouster | `common/mcd_ouster.yaml` | `superlio_mcd.yaml` | `mcd.yaml` |
+| UrbanNav | `common/urbannav.yaml` | `weg_lio_urbannav.yaml` | `outdoor.yaml` |
+| Unitree L1 | `common/unitree_l1.yaml` | `weg_lio_unitree.yaml` | `solid_unitree.yaml` |
+| LiLOC | `common/liloc.yaml` | `weg_lio_liloc.yaml` | `liloc.yaml` |
+| MCD Ouster | `common/mcd_ouster.yaml` | `weg_lio_mcd.yaml` | `mcd.yaml` |
 | Narrowwide VLP16 | `common/vlp16_narrowide.yaml` | 按话题、外参及坐标系核对后选择 | 按实际雷达视场设置 |
 | NarrowWide tracked（Livox MID-70 + VN-100） | `common/narrowwide_tracked.yaml` | 按话题、外参及坐标系核对后选择 | 按实际雷达视场设置 |
 
-传感器配置位于 `src/Location/SuperLIO/config/`；RPGO 配置位于 `src/RPGO/config/`：
+传感器配置位于 `src/Location/WEGLIO/config/`；RPGO 配置位于 `src/RPGO/config/`：
 
 | 类别 | 管理内容 |
 |---|---|
@@ -170,7 +175,7 @@ ros2 bag play "$BAG" --clock --rate 1.0 \
 | `descriptor/` | SC/SOLiD 选择、分箱、视场、量程和检索门限 |
 | `registration/` | 粗/精配准、子图、采样、内点和覆盖率验收 |
 
-不能仅根据“室内/室外”替换传感器外参和描述子视场。UrbanNav 不应加载 `superlio_liloc.yaml` 或 `descriptor/liloc.yaml`。
+不能仅根据“室内/室外”替换传感器外参和描述子视场。UrbanNav 不应加载 `weg_lio_liloc.yaml` 或 `descriptor/liloc.yaml`。
 
 Unitree 的 adapter 默认接收 `/lio/cloud_world_dense`；前端需启用对应 dense 输出。通用输入契约是：同步的连续里程计与已去畸变点云，`cloud_coordinates` 必须与点云实际坐标系一致。
 
@@ -184,8 +189,8 @@ RViz 视图和 planner-ros2 接入目录见
 普通自适应采样可在通用前端 launch 中开启：
 
 ```bash
-ros2 launch super_lio_slam lio.launch.py \
-  sensor_config:="$PWD/src/Location/SuperLIO/config/common/vlp16_narrowide.yaml" \
+ros2 launch weg_lio lio.launch.py \
+  sensor_config:="$PWD/src/Location/WEGLIO/config/common/vlp16_narrowide.yaml" \
   downsample_mode:=adaptive use_sim_time:=true rviz:=true
 ```
 
@@ -194,8 +199,8 @@ GenZ 控制器调整的是扫描采样边长；`lio.hash_map.vox_resolution` 是
 现成的 DALIO 实验入口为：
 
 ```bash
-ros2 launch super_lio_slam lio.launch.py \
-  sensor_config:="$PWD/src/Location/SuperLIO/config/common/vlp16_narrowide_dalio.yaml" \
+ros2 launch weg_lio lio.launch.py \
+  sensor_config:="$PWD/src/Location/WEGLIO/config/common/vlp16_narrowide_dalio.yaml" \
   use_sim_time:=true rviz:=true
 ```
 
@@ -211,14 +216,14 @@ lio.dalio.dense_max_points: 8000
 
 使用未加权位姿 `HᵀH` 的最小特征值判据，逐批选择观测；信息不足时尝试更密候选池，仍退化时进行方向抑制及噪声调整，再执行整帧迭代 ESKF。关闭 `lio.dalio.enable` 恢复普通路径。
 
-这是实验模式，阈值需要结合数据验证。首版批内关联为串行实现，不能预先承诺提速；它也不能从零有效关联中创造新的几何信息。细节见 [Super-LIO 实验说明](src/Location/SuperLIO/README.md#实验genz-采样--dalio-批选择与方向抑制)。
+这是实验模式，阈值需要结合数据验证。首版批内关联为串行实现，不能预先承诺提速；它也不能从零有效关联中创造新的几何信息。细节见 [WEG-LIO 实验说明](src/Location/WEGLIO/README.md#实验genz-采样--dalio-批选择与方向抑制)。
 
 另开终端观察每轮增量采用的有效平面数量：
 
 ```bash
 cd /home/ros/ros_ws/SuperLIO-SLAM
 source install/setup.sh
-ros2 run super_lio_slam plot_observation_count.py \
+ros2 run weg_lio plot_observation_count.py \
   --history 2000 --refresh-ms 100
 # 或直接查看消息
 ros2 topic echo /lio/observation/count
@@ -230,7 +235,7 @@ ros2 topic echo /lio/observation/count
 
 | 输出 | 内容 |
 |---|---|
-| `/lio/odom`、`/lio/path` | Super-LIO 原始里程计与轨迹 |
+| `/lio/odom`、`/lio/path` | WEG-LIO 原始里程计与轨迹 |
 | `/lio/cloud_world`、`/lio/cloud_world_dense` | 前端点云；具体发布内容由前端输出配置决定 |
 | `/lio/observation/count` | 每轮增量的有效平面数量、候选数、扫描时间及迭代序号 |
 | `/lio_slam/odom`、`/lio_slam/path` | RPGO 最新关键帧位姿与优化轨迹 |
@@ -264,7 +269,7 @@ Session 目录必须不存在；请每次使用新目录，不要预先创建 `R
 ros2 service call /lio_slam/save_optimized_map std_srvs/srv/Trigger '{}'
 ```
 
-参考地图重定位入口 `relocation.launch.py` 也随前端保留；输入要求、参考 Session 和初始化方式见 [Super-LIO README](src/Location/SuperLIO/README.md)。
+参考地图重定位入口 `relocation.launch.py` 也随前端保留；输入要求、参考 Session 和初始化方式见 [WEG-LIO README](src/Location/WEGLIO/README.md)。
 
 ## 7. 排查与进一步阅读
 
@@ -275,6 +280,6 @@ ros2 service call /lio_slam/save_optimized_map std_srvs/srv/Trigger '{}'
 - GTSAM 符号错误：检查编译头文件、链接库和运行库是否同一版本，清理的是本工作区构建产物，不能复用原工作区安装目录。
 - 相对路径或变量为空：从工作区根目录运行；本 README 的结果路径变量仅在 RPGO 终端定义，不依赖未声明的 `$SESSIONS`、`$SESSION`。
 
-详细文档：[Super-LIO](src/Location/SuperLIO/README.md) · [RPGO](src/RPGO/README.md)。包内文档从原工作区原样复制，部分链接会指向未随本次抽取复制的组件；本 README 中的独立工作区命令优先用于本目录。
+详细文档：[WEG-LIO](src/Location/WEGLIO/README.md) · [RPGO](src/RPGO/README.md)。包内文档从原工作区原样复制，部分链接会指向未随本次抽取复制的组件；本 README 中的独立工作区命令优先用于本目录。
 
 各模块保留原有许可与版权声明，见源码目录的 LICENSE / licenses 文件。

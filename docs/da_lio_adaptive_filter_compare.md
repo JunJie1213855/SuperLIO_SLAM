@@ -1,10 +1,10 @@
 # DA-LIO 开启时自适应滤波关闭/开启对比（MCD NTU）
 
 - 日期：2026-12-27
-- 代码位置：`src/Location/SuperLIO`
+- 代码位置：`src/Location/WEGLIO`
 - 代码版本：`9a8100e`
 - 平台：Intel Core i7-10750H（6 核 12 线程）、16 GiB 内存、Ubuntu 22.04、ROS 2 Humble、Release 构建
-- 测量对象：`super_lio_node` 前端；不包含 RPGO、回环、重定位和 RViz
+- 测量对象：`weg_lio_node` 前端；不包含 RPGO、回环、重定位和 RViz
 - 数据：`ntu_day_10_os1_128`（324.68 s）和 `ntu_night_04_os1_128`（296.56 s）
 
 ## 1. 实验设置
@@ -13,12 +13,12 @@
 
 | 模式 | 传感器配置 | 自适应采样 |
 | --- | --- | --- |
-| 自适应关闭 | [mcd_ouster_dalio.yaml](../src/Location/SuperLIO/config/common/mcd_ouster_dalio.yaml) | `fixed`，体素边长 0.5 m |
-| 自适应开启 | [mcd_ouster_adaptive_dalio.yaml](../src/Location/SuperLIO/config/common/mcd_ouster_adaptive_dalio.yaml) | `adaptive`，初始 0.5 m，范围 0.02–1.0 m，目标点数 1000–4000 |
+| 自适应关闭 | [mcd_ouster_dalio.yaml](../src/Location/WEGLIO/config/common/mcd_ouster_dalio.yaml) | `fixed`，体素边长 0.5 m |
+| 自适应开启 | [mcd_ouster_adaptive_dalio.yaml](../src/Location/WEGLIO/config/common/mcd_ouster_adaptive_dalio.yaml) | `adaptive`，初始 0.5 m，范围 0.02–1.0 m，目标点数 1000–4000 |
 
 其他配置相同：主题 `/os_cloud_node/points`、`/os_cloud_node/imu`，日志级别 `warn`，
 关闭地图保存，无 RViz，无逐点观测订阅。每条序列按 1.0 倍速完整回放一次。
-回放脚本为 [benchmark_lio.py](../src/Location/SuperLIO/scripts/benchmark_lio.py)，
+回放脚本为 [benchmark_lio.py](../src/Location/WEGLIO/scripts/benchmark_lio.py)，
 每 0.25 s 采样进程 `/proc` 数据；四次运行实际回放倍率为 0.9999–1.0000，
 `target_rate_met`、`scan_coverage_met` 和 `valid` 均为 true。
 

@@ -3,7 +3,7 @@
 - 日期：2026-12-29
 - 数据：`/home/ros/dataset/NarrowWide/tracked-02`
 - 算法：Super-LIO 前端，自适应采样开启，DA-LIO 关闭，RPGO 关闭
-- 配置：[narrowwide_tracked.yaml](../src/Location/SuperLIO/config/common/narrowwide_tracked.yaml)
+- 配置：[narrowwide_tracked.yaml](../src/Location/WEGLIO/config/common/narrowwide_tracked.yaml)
 - 估计轨迹：`maps/narrowwide_tracked_02/trajectory_imu.tum`
 - 真值：`/home/ros/dataset/NarrowWide/groundtruth/gt_tracked-02.txt`
 
