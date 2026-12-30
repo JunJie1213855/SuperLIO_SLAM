@@ -1,6 +1,6 @@
 # WEG-LIO
 
-[查看 MCD 白天与夜间对比指标](#mcd-benchmarks) · 轨迹精度、单帧耗时、内存与 CPU 占用
+[查看 Super-LIO、GenZ-LIO 与 WEG-LIO 在 MCD 上的对比](#mcd-benchmarks) · 轨迹精度、单帧耗时、内存与 CPU 占用
 
 **WEG-LIO** (Weak-Direction Evidence-Guided LiDAR–Inertial Odometry) is a fork of [Super-LIO](https://github.com/Liansheng-Wang/Super-LIO) for ROS 2 Humble with support for the RoboSense Airy. It draws on [GenZ-LIO](https://github.com/cocel-postech/genz-lio) for adaptive voxel downsampling and [DA-LIO](docs/da_lio_experiment.md) for degeneracy-aware observation selection and update suppression. WEG-LIO tracks how much each batch of observations improves the least-constrained directions and stops selecting points when the gain falls below a configurable threshold.
 
@@ -288,30 +288,17 @@ ros2 service call /lio_slam/save_optimized_map std_srvs/srv/Trigger '{}'
 
 <a id="mcd-benchmarks"></a>
 
-## 8. MCD 白天与夜间对比指标
+## 8. MCD 上的 Super-LIO、GenZ-LIO 与 WEG-LIO
 
-### 1 倍速回放（激进早停）
+| MCD 序列 | 算法 | 平移 ATE (m) ↓ | 旋转 ATE (°) ↓ | 平均耗时 (ms/帧) ↓ | 处理速度 (帧/s) ↑ | 平均 / 峰值 RSS (MiB) | 平均等效逻辑核 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 白天 NTU Day 10 | Super-LIO（1×） | 1.4947 | 2.1537 | 12.36 | 80.89 | 272.7 / 434.9 | 0.87 |
+| 白天 NTU Day 10 | GenZ-LIO（离线全速） | 1.8667 | 2.4065 | 144.00 | 6.94 | 3262.6 / 5877.4 | 3.64 |
+| 白天 NTU Day 10 | WEG-LIO（1×） | 1.2529 | 2.1925 | 8.19 | 122.11 | 282.0 / 441.5 | 0.53 |
+| 夜间 NTU Night 04 | Super-LIO（1×） | 1.3829 | 1.4203 | 11.70 | 85.48 | 248.9 / 434.9 | 0.86 |
+| 夜间 NTU Night 04 | GenZ-LIO（离线全速） | 1.4862 | 1.6651 | 131.60 | 7.60 | 2769.6 / 5035.5 | 3.51 |
+| 夜间 NTU Night 04 | WEG-LIO（1×） | 1.5112 | 1.5270 | 7.68 | 130.22 | 272.8 / 453.2 | 0.52 |
 
-两条序列均启用可靠点云传输，同步覆盖率为 100%。仅统计 WEG-LIO 节点，整机有 12 个逻辑核，CPU 峰值采样窗口约 250 ms。
+**精度**使用三条历史轨迹共同覆盖的 Ouster IMU 真值时间戳，白天 3043 个、夜间 2811 个。位置线性插值，姿态使用 SLERP，最大插值间隔 0.2 s。分别做 SE(3) 刚体对齐，保留原始尺度，表中 ATE 为 RMSE。白天 WEG-LIO 平移误差最低，夜间 Super-LIO 平移误差最低，两条序列均为 Super-LIO 旋转误差最低。
 
-| 序列 | 同步帧 / 发布帧 | 平移 ATE (m) | 旋转 ATE (°) | 单帧均值 / P95 (ms) | 平均 / 峰值 RSS (MiB) | 平均 / 峰值等效逻辑核 |
-|---|---:|---:|---:|---:|---:|---:|
-| NTU Day 10 | 3248 / 3248 | 1.2613 | 2.2166 | 8.19 / 12.04 | 282.0 / 441.5 | 0.53 / 1.32 |
-| NTU Night 04 | 2966 / 2966 | 1.5124 | 1.5258 | 7.68 / 10.95 | 272.8 / 453.2 | 0.52 / 1.10 |
-
-### 离线全速回放（早停消融）
-
-三组均开启自适应体素采样和 DA-LIO。基线关闭弱方向收益检测。常规早停与激进早停的 `min_gain / patience / min_batches` 分别为 `0.02 / 2 / 3` 和 `0.70 / 1 / 1`。详见[弱方向早停配置](docs/weak_gain.md)。
-
-| 序列 | 模式 | 平移 ATE (m) | 旋转 ATE (°) | 平移 RPE₁₀ (m) | 旋转 RPE₁₀ (°) | 单帧均值 / P95 (ms) | 平均 / 峰值 RSS (MiB) | 平均 / 峰值等效逻辑核 | 平均选点数 |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 白天 | 基线 | 1.44864 | 2.21321 | 0.08213 | 1.65892 | 9.994/15.847 | 256.1/387.5 | 3.98/4.95 | 994.9 |
-| 白天 | 常规早停 | 1.44864 | 2.21321 | 0.08213 | 1.65892 | 9.959/16.145 | 253.8/387.2 | 4.00/5.11 | 994.9 |
-| 白天 | 激进早停 | 1.26133 | 2.21661 | 0.08882 | 1.65833 | 9.679/15.672 | 256.7/388.7 | 3.94/5.07 | 886.9 |
-| 夜间 | 基线 | 1.51244 | 1.50254 | 0.11469 | 0.42710 | 9.465/14.238 | 234.4/364.8 | 3.92/4.79 | 869.3 |
-| 夜间 | 常规早停 | 1.51244 | 1.50254 | 0.11469 | 0.42710 | 9.829/14.980 | 236.0/370.7 | 3.90/4.82 | 869.3 |
-| 夜间 | 激进早停 | 1.45357 | 1.51842 | 0.11993 | 0.42770 | 9.801/15.214 | 236.6/366.1 | 3.83/4.59 | 837.9 |
-
-轨迹误差采用 RMSE，按 SE(3) 刚体对齐，保留原始尺度。RPE₁₀ 的间隔为共同真值时间网格上的 10 个采样间隔。离线耗时统计前端跟踪阶段，1 倍速耗时统计节点整帧处理时间。以上数据均采集于引入 Jet 配色之前。
-
-与基线相比，激进早停使白天和夜间的平均选点数分别减少 10.9% 和 3.6%。两条序列的平移 ATE 均下降，短程平移 RPE₁₀ 均上升。白天平均耗时缩短 0.315 ms，夜间增加 0.336 ms。
+**速度与资源**来自各算法的历史运行和 GenZ-LIO 全包补测。Super-LIO 使用自适应采样、关闭 DA-LIO，WEG-LIO 使用[激进早停](docs/weak_gain.md)，两者均按 1 倍速 ROS 2 回放。GenZ-LIO 0.1.2 离线全速直接读取数据包。平均耗时取各自内部计时，处理速度按 1000 除以平均毫秒数换算。RSS 为进程常驻内存，平均等效逻辑核为进程 CPU 时间除以墙钟时间。离线运行包含读包开销，1 倍速节点包含等待输入的时间，因此 CPU 占用不能直接用于同负载排名。各组均未开启 RViz 和回环后端。WEG-LIO 数据采集于加入 Jet 配色之前。
