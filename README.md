@@ -1,5 +1,7 @@
 # WEG-LIO
 
+[查看 MCD 白天与夜间对比指标](#mcd-benchmarks) · 轨迹精度、单帧耗时、内存与 CPU 占用
+
 **WEG-LIO** (Weak-Direction Evidence-Guided LiDAR–Inertial Odometry) is a fork of [Super-LIO](https://github.com/Liansheng-Wang/Super-LIO) for ROS 2 Humble with support for the RoboSense Airy. It draws on [GenZ-LIO](https://github.com/cocel-postech/genz-lio) for adaptive voxel downsampling and [DA-LIO](docs/da_lio_experiment.md) for degeneracy-aware observation selection and update suppression. WEG-LIO tracks how much each batch of observations improves the least-constrained directions and stops selecting points when the gain falls below a configurable threshold.
 
 ROS 2 Humble 下的 **WEG-LIO 前端 + RPGO 回环与位姿图优化**独立工作区。
@@ -283,3 +285,33 @@ ros2 service call /lio_slam/save_optimized_map std_srvs/srv/Trigger '{}'
 详细文档：[WEG-LIO](src/Location/WEGLIO/README.md) · [RPGO](src/RPGO/README.md)。包内文档从原工作区原样复制，部分链接会指向未随本次抽取复制的组件；本 README 中的独立工作区命令优先用于本目录。
 
 各模块保留原有许可与版权声明，见源码目录的 LICENSE / licenses 文件。
+
+<a id="mcd-benchmarks"></a>
+
+## 8. MCD 白天与夜间对比指标
+
+### 1 倍速回放（激进早停）
+
+两条序列均启用可靠点云传输，同步覆盖率为 100%。仅统计 WEG-LIO 节点，整机有 12 个逻辑核，CPU 峰值采样窗口约 250 ms。
+
+| 序列 | 同步帧 / 发布帧 | 平移 ATE (m) | 旋转 ATE (°) | 单帧均值 / P95 (ms) | 平均 / 峰值 RSS (MiB) | 平均 / 峰值等效逻辑核 |
+|---|---:|---:|---:|---:|---:|---:|
+| NTU Day 10 | 3248 / 3248 | 1.2613 | 2.2166 | 8.19 / 12.04 | 282.0 / 441.5 | 0.53 / 1.32 |
+| NTU Night 04 | 2966 / 2966 | 1.5124 | 1.5258 | 7.68 / 10.95 | 272.8 / 453.2 | 0.52 / 1.10 |
+
+### 离线全速回放（早停消融）
+
+三组均开启自适应体素采样和 DA-LIO。基线关闭弱方向收益检测。常规早停与激进早停的 `min_gain / patience / min_batches` 分别为 `0.02 / 2 / 3` 和 `0.70 / 1 / 1`。详见[弱方向早停配置](docs/weak_gain.md)。
+
+| 序列 | 模式 | 平移 ATE (m) | 旋转 ATE (°) | 平移 RPE₁₀ (m) | 旋转 RPE₁₀ (°) | 单帧均值 / P95 (ms) | 平均 / 峰值 RSS (MiB) | 平均 / 峰值等效逻辑核 | 平均选点数 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 白天 | 基线 | 1.44864 | 2.21321 | 0.08213 | 1.65892 | 9.994/15.847 | 256.1/387.5 | 3.98/4.95 | 994.9 |
+| 白天 | 常规早停 | 1.44864 | 2.21321 | 0.08213 | 1.65892 | 9.959/16.145 | 253.8/387.2 | 4.00/5.11 | 994.9 |
+| 白天 | 激进早停 | 1.26133 | 2.21661 | 0.08882 | 1.65833 | 9.679/15.672 | 256.7/388.7 | 3.94/5.07 | 886.9 |
+| 夜间 | 基线 | 1.51244 | 1.50254 | 0.11469 | 0.42710 | 9.465/14.238 | 234.4/364.8 | 3.92/4.79 | 869.3 |
+| 夜间 | 常规早停 | 1.51244 | 1.50254 | 0.11469 | 0.42710 | 9.829/14.980 | 236.0/370.7 | 3.90/4.82 | 869.3 |
+| 夜间 | 激进早停 | 1.45357 | 1.51842 | 0.11993 | 0.42770 | 9.801/15.214 | 236.6/366.1 | 3.83/4.59 | 837.9 |
+
+轨迹误差采用 RMSE，按 SE(3) 刚体对齐，保留原始尺度。RPE₁₀ 的间隔为共同真值时间网格上的 10 个采样间隔。离线耗时统计前端跟踪阶段，1 倍速耗时统计节点整帧处理时间。以上数据均采集于引入 Jet 配色之前。
+
+与基线相比，激进早停使白天和夜间的平均选点数分别减少 10.9% 和 3.6%。两条序列的平移 ATE 均下降，短程平移 RPE₁₀ 均上升。白天平均耗时缩短 0.315 ms，夜间增加 0.336 ms。
