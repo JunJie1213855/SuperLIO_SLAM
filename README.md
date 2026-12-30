@@ -27,8 +27,8 @@
 每帧去畸变扫描按批次送入点到面观测模型：以未加权 6×6 位姿信息矩阵 `HᵀH` 的最小特征值判断当前位姿是否已被充分约束，达到阈值后停止选点。若遍历全部批次后仍然退化，则沿弱方向抑制 LiDAR 修正；地图更新始终使用完整扫描。
 
 - **逐批选择** — 以最小特征值为唯一停止判据，不使用条件数或特征值比例；候选顺序固定种子打乱，减轻体素哈希遍历顺序偏置。
-- **弱方向收益早停** — 用冻结先验边缘协方差的弱方向方差下降比例衡量每批收益，连续低收益后提前结束选点，跳过全池与密集回退（[原理与配置](docs/weak_gain.md)）。
-- **退化方向抑制** — 全部批次仍不足时，将雅可比投影到弱方向并膨胀对应行噪声；整帧只调用一次 `UpdateObserve()`，其内部完成多轮重线性化与状态求解（[DALIO 实验说明](docs/da_lio_experiment.md)）。
+- **弱方向收益早停** — 用冻结先验边缘协方差的弱方向方差下降比例衡量每批收益，连续低收益后提前结束选点，跳过全池与密集回退（[原理与配置](docs/weg_lio_experiment_summary.md)）。
+- **退化方向抑制** — 全部批次仍不足时，将雅可比投影到弱方向并膨胀对应行噪声；整帧只调用一次 `UpdateObserve()`，其内部完成多轮重线性化与状态求解（[DALIO 实验说明](docs/weg_lio_experiment_summary.md)）。
 
 ### 自适应多分辨率采样
 
@@ -49,7 +49,7 @@ WEG-LIO 前端保留原始里程计坐标系 `world`（TF：`world → imu`）�
 
 ![NarrowWide tracked-02 建图结果（RViz）](docs/images/narrowwide_tracked_02_rviz.png)
 
-*NarrowWide tracked-02 的全局点云与轨迹，详见 [建图记录](docs/narrowwide_tracked_02_mapping.md)。*
+*NarrowWide tracked-02 的全局点云与轨迹，详见 [建图记录](docs/weg_lio_experiment_summary.md)。*
 
 仓库提供 Livox、Velodyne、RoboSense、Ouster、Hesai 等传感器 YAML，以及 UrbanNav、LiLOC、MCD、NCLT、M2DGR、NarrowWide 等数据集的配置与启动文件。
 
@@ -222,7 +222,7 @@ ros2 launch weg_lio lio.launch.py \
 | `lio.dalio.weak_gain.patience` | `2` | 连续低收益批数 |
 | `lio.dalio.weak_gain.min_batches` | `3` | 早停前的最少完整批数 |
 
-普通自适应采样可将配置换成 `mcd_ouster_adaptive.yaml`，关闭 DALIO 时使用 `mcd_ouster.yaml`。阈值需结合数据验证。选型建议：实时性优先时推荐仅开启 DALIO，存在较大室内外尺度变化或更看重全局精度时优先考虑自适应采样；两者同时开启在白天取得最佳平移 ATE，但耗时高于仅 DALIO。详见 [组合对比报告](docs/weg_lio_combination_compare.md)。
+普通自适应采样可将配置换成 `mcd_ouster_adaptive.yaml`，关闭 DALIO 时使用 `mcd_ouster.yaml`。阈值需结合数据验证。选型建议：实时性优先时推荐仅开启 DALIO，存在较大室内外尺度变化或更看重全局精度时优先考虑自适应采样；两者同时开启在白天取得最佳平移 ATE，但耗时高于仅 DALIO。详见 [组合对比报告](docs/weg_lio_experiment_summary.md)。
 
 另开终端可实时查看每轮增量的有效平面数量与最小特征值：
 
@@ -286,7 +286,7 @@ ros2 service call /lio_slam/save_optimized_map std_srvs/srv/Trigger '{}'
 
 **精度**使用三条历史轨迹共同覆盖的 Ouster IMU 真值时间戳，白天 3043 个、夜间 2811 个。位置线性插值，姿态使用 SLERP，最大插值间隔 0.2 s。分别做 SE(3) 刚体对齐，保留原始尺度，表中 ATE 为 RMSE。白天 WEG-LIO 平移误差最低，夜间 Super-LIO 平移误差最低，两条序列均为 Super-LIO 旋转误差最低。
 
-**速度与资源**来自各算法的历史运行和 GenZ-LIO 全包补测。Super-LIO 使用自适应采样、关闭 DA-LIO，WEG-LIO 使用[激进早停](docs/weak_gain.md)，两者均按 1 倍速 ROS 2 回放。GenZ-LIO 0.1.2 离线全速直接读取数据包。平均耗时取各自内部计时，处理速度按 1000 除以平均毫秒数换算。RSS 为进程常驻内存，平均等效逻辑核为进程 CPU 时间除以墙钟时间。离线运行包含读包开销，1 倍速节点包含等待输入的时间，因此 CPU 占用不能直接用于同负载排名。各组均未开启 RViz 和回环后端。WEG-LIO 数据采集于加入 Jet 配色之前。
+**速度与资源**来自各算法的历史运行和 GenZ-LIO 全包补测。Super-LIO 使用自适应采样、关闭 DA-LIO，WEG-LIO 使用[激进早停](docs/weg_lio_experiment_summary.md)，两者均按 1 倍速 ROS 2 回放。GenZ-LIO 0.1.2 离线全速直接读取数据包。平均耗时取各自内部计时，处理速度按 1000 除以平均毫秒数换算。RSS 为进程常驻内存，平均等效逻辑核为进程 CPU 时间除以墙钟时间。离线运行包含读包开销，1 倍速节点包含等待输入的时间，因此 CPU 占用不能直接用于同负载排名。各组均未开启 RViz 和回环后端。WEG-LIO 数据采集于加入 Jet 配色之前。
 
 ### 前端组合消融
 
@@ -294,7 +294,7 @@ ros2 service call /lio_slam/save_optimized_map std_srvs/srv/Trigger '{}'
 
 ![四种组合的各阶段处理耗时](docs/images/combination_compare_timing.png)
 
-DALIO 是主要收益来源：白天四阶段总处理从 13.926 ms 降至 5.320 ms，夜间从 11.724 ms 降至 5.093 ms；仅自适应采样在两条序列上均明显改善 ATE，但降采样阶段耗时增加。完整数据与精度 / 资源分析见 [组合对比报告](docs/weg_lio_combination_compare.md)。
+DALIO 是主要收益来源：白天四阶段总处理从 13.926 ms 降至 5.320 ms，夜间从 11.724 ms 降至 5.093 ms；仅自适应采样在两条序列上均明显改善 ATE，但降采样阶段耗时增加。完整数据与精度 / 资源分析见 [组合对比报告](docs/weg_lio_experiment_summary.md)。
 
 ## 排查与文档
 
@@ -307,13 +307,10 @@ DALIO 是主要收益来源：白天四阶段总处理从 13.926 ms 降至 5.320
 
 进一步阅读：
 
+- [WEG-LIO 实验总结报告（DALIO / 自适应采样 / RPGO / NarrowWide）](docs/weg_lio_experiment_summary.md)
 - [WEG-LIO 前端与参考地图重定位](src/Location/WEGLIO/README.md)
 - [前端结构与维护约定](src/Location/WEGLIO/REFACTOR.md)
 - [RPGO 回环、图优化与配置](src/RPGO/README.md)
-- [弱方向收益早停](docs/weak_gain.md)
-- [DALIO 实验说明](docs/da_lio_experiment.md)
-- [前端组合对比报告](docs/weg_lio_combination_compare.md)
-- [NarrowWide tracked-02 建图](docs/narrowwide_tracked_02_mapping.md)
 - [工具说明](tools/README.md)
 
 ## 致谢与引用
