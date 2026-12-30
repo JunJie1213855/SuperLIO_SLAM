@@ -203,6 +203,8 @@ void ROSWrapper::setupIO() {
   auto imu_qos = rclcpp::QoS(rclcpp::KeepLast(500)).best_effort().durability_volatile();
 
   auto lidar_qos = rclcpp::QoS(rclcpp::KeepLast(20)).best_effort().durability_volatile();
+  if (declare_parameter<bool>("lio.ros.reliable_lidar", false))
+    lidar_qos.reliable();
   // imu 回调
   sub_imu_ = this->create_subscription<sensor_msgs::msg::Imu>(
       config_.imu_topic, imu_qos, std::bind(&ROSWrapper::imuHandler, this, std::placeholders::_1),

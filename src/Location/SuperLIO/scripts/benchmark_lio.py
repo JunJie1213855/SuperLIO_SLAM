@@ -144,7 +144,8 @@ def main():
     sensor_qos = QoSProfile(depth=2000, reliability=ReliabilityPolicy.BEST_EFFORT)
     output_qos = QoSProfile(depth=5000, reliability=ReliabilityPolicy.RELIABLE)
     imu_pub = node.create_publisher(imu_type, imu_topic, sensor_qos)
-    lidar_pub = node.create_publisher(lidar_type, lidar_topic, sensor_qos)
+    lidar_qos = QoSProfile(depth=20, reliability=ReliabilityPolicy.RELIABLE)
+    lidar_pub = node.create_publisher(lidar_type, lidar_topic, lidar_qos)
     poses = []
     observations = []
 
@@ -164,7 +165,7 @@ def main():
     environment = os.environ.copy()
     environment["LD_LIBRARY_PATH"] = str(args.executable.parent) + ":" + environment.get("LD_LIBRARY_PATH", "")
     command = [str(args.executable), "--ros-args", "--params-file", str(args.config),
-               "-p", "lio.eva.timer:=true", "-p", "lio.map.save_map:=false", "-p", "use_sim_time:=false",
+               "-p", "lio.ros.reliable_lidar:=true", "-p", "lio.eva.timer:=true", "-p", "lio.map.save_map:=false", "-p", "use_sim_time:=false",
                "--log-level", args.node_log_level]
     log_path = args.output / "node.log"
     resources = []
