@@ -31,17 +31,17 @@ class Harness {
   }
   void UpdateMap() { front().updateMap(); }
   WEGLIO runtime_;
-#ifdef WEG_LIO_TEST_DALIO
+#ifdef WEG_LIO_TEST_WEG
   void checkDenseFallback() {
     front().frame().mapping.reset(new PointCloudType(*front().frame().estimation));
     front().frame().estimation->resize(4);
     Observe();
     require(front().observations().workspace().plane_count > 4,
-            "DALIO did not replace exhausted coarse pool with dense points");
+            "WEG did not replace exhausted coarse pool with dense points");
     require(front().filter().GetCov().allFinite(), "dense fallback corrupted covariance");
     const auto before_pose = front().filter().GetSE3();
     const auto before_cov = front().filter().GetCov();
-    DalioConfig weak_config = front().config().dalio;
+    WegConfig weak_config = front().config().weg;
     weak_config.min_eigenvalue = 1e12;
     PlaneObservationModel weak_model(weak_config);
     weak_model.update(front().filter(), *front().map(), front().frame().estimation,
@@ -81,8 +81,8 @@ Result run(const VV3& map, const VV3& scan, const V3& initial, bool all_iteratio
   rclcpp::NodeOptions options;
   options.use_intra_process_comms(true);
   options.parameter_overrides({
-#ifdef WEG_LIO_TEST_DALIO
-      {"lio.dalio.enable", true},
+#ifdef WEG_LIO_TEST_WEG
+      {"lio.weg.enable", true},
 #endif
       {"lio.sensor.voxel_fliter_size", .25},
       {"lio.hash_map.vox_resolution", .5},
@@ -123,11 +123,11 @@ Result run(const VV3& map, const VV3& scan, const V3& initial, bool all_iteratio
               "increment count lost scan time/frame");
       require(count.input_points == scan.size() && count.observation_count <= scan.size(),
               "incorrect input/effective observation count");
-#ifdef WEG_LIO_TEST_DALIO
+#ifdef WEG_LIO_TEST_WEG
       require(std::isfinite(count.min_eigenvalue),
-              "DALIO increment lost its minimum pose-information eigenvalue");
+              "WEG increment lost its minimum pose-information eigenvalue");
 #else
-      require(std::isnan(count.min_eigenvalue), "regular Observe() published a DALIO eigenvalue");
+      require(std::isnan(count.min_eigenvalue), "regular Observe() published a WEG eigenvalue");
 #endif
       if (result.planes == 0)
         require(count.observation_count == 0, "rejected points counted as observations");
@@ -154,7 +154,7 @@ Result run(const VV3& map, const VV3& scan, const V3& initial, bool all_iteratio
   Eigen::SelfAdjointEigenSolver<ESKF::COV> eig(result.after);
   require(eig.info() == Eigen::Success && eig.eigenvalues().minCoeff() > -1e-6,
           "covariance lost positive semidefiniteness");
-#ifdef WEG_LIO_TEST_DALIO
+#ifdef WEG_LIO_TEST_WEG
   if (all_iterations && result.planes > 0)
     lio.checkDenseFallback();
 #endif

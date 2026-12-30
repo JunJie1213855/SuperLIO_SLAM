@@ -10,7 +10,7 @@
 using namespace BASIC;
 namespace weg_lio {
 LioFrontend::LioFrontend(LioConfig config)
-    : config_(std::move(config)), observations_(config_.dalio) {
+    : config_(std::move(config)), observations_(config_.weg) {
   config_.validate();
   reset();
 }

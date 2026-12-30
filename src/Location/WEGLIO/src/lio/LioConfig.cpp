@@ -44,11 +44,11 @@ void LioConfig::validate() const {
     // Use the same validation as the production controller.
     const AdaptiveVoxelFilter checked(downsample.controller, downsample.voxel_size_m);
   }
-  require(dalio.batch_size > 0 && dalio.dense_max_points > 0 && positive(dalio.min_eigenvalue),
-          "lio.dalio");
-  require(dalio.min_gain >= 0 && dalio.min_gain < 1 && dalio.patience > 0 &&
-              dalio.min_batches > 0 && (!dalio.monitor_gain || dalio.enabled) &&
-              (!dalio.stop_on_plateau || dalio.monitor_gain), "lio.dalio.weak_gain");
+  require(weg.batch_size > 0 && weg.dense_max_points > 0 && positive(weg.min_eigenvalue),
+          "lio.weg");
+  require(weg.min_gain >= 0 && weg.min_gain < 1 && weg.patience > 0 &&
+              weg.min_batches > 0 && (!weg.monitor_gain || weg.enabled) &&
+              (!weg.stop_on_plateau || weg.monitor_gain), "lio.weg.weak_gain");
   require(local_map.capacity > 0 && positive(local_map.resolution_m), "lio.hash_map");
   require(output.publish_step > 0, "lio.output.pub_step");
   require(positive(recorder.voxel_size_m), "lio.map.ds_size");

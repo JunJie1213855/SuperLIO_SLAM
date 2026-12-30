@@ -9,10 +9,10 @@ uint32 iteration
 uint64 input_points
 # Number of valid point-to-plane observations in this iteration. The regular path
 # accumulates these residuals into H^T V^-1 H and H^T V^-1 r. The experimental
-# DALIO path reports its associated plane rows before direction projection.
+# WEG path reports its associated plane rows before direction projection.
 # This excludes the IMU prior, rejected points and merely successful KNN queries.
 uint64 observation_count
 # Smallest eigenvalue of the unweighted 6x6 pose information matrix H^T H at this
-# iteration. The experimental DALIO path fills this value. The regular Observe()
+# iteration. The experimental WEG path fills this value. The regular Observe()
 # path publishes NaN because it does not run the eigenvalue-based check.
 float64 min_eigenvalue

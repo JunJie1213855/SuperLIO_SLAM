@@ -1,5 +1,5 @@
-# MCD NTU OS1-128: PD adaptive sampling plus experimental DA-LIO.
-# Initial leaf 0.5 m, bounds 0.02..1.0 m; DA-LIO uses the MCD defaults 30/256.
+# MCD NTU OS1-128: PD adaptive sampling plus experimental WEG.
+# Initial leaf 0.5 m, bounds 0.02..1.0 m; WEG uses the MCD defaults 30/256.
 /**:
   ros__parameters:
     lio:
@@ -39,7 +39,7 @@
           min_leaf_size_m: 0.02
           max_leaf_size_m: 1.0
 
-      # Experimental DA-LIO.
+      # Experimental WEG.
       extrinsic:
         lidar_imu:
           - -0.006253
@@ -87,8 +87,8 @@
         save_interval: 500
       eva:
         timer: true
-      dalio:
-        # Stop on normalized variance target or sustained low gain; retain DALIO projection.
+      weg:
+        # Stop on normalized variance target or sustained low gain; retain WEG projection.
         weak_gain:
           enable: true
           early_stop: true

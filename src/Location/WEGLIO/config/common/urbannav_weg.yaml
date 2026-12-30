@@ -60,7 +60,7 @@
         timer: true
 
 
-      dalio:
+      weg:
         enable: true
         min_eigenvalue: 30.0
         batch_size: 256

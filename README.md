@@ -16,9 +16,9 @@
 
 ## 更新动态
 
-- **2026-12-30** — 项目正式更名为 WEG-LIO；优化自适应滤波与 DALIO 并适配 OctVox；新增可视化与实验报告。
-- **2026-12-28** — 新增轨迹评估器与统一配置方案；补充 Super-LIO / 自适应滤波 / DALIO 组合对比报告。
-- **2026-12-27** — 重构前端为独立于 ROS 的数值核心；加入 DALIO 逐批次观测更新、退化方向抑制与相应测试。
+- **2026-12-30** — 项目正式更名为 WEG-LIO；优化自适应滤波与 WEG 选点并适配 OctVox；新增可视化与实验报告。
+- **2026-12-28** — 新增轨迹评估器与统一配置方案；补充 Super-LIO / 自适应滤波 / WEG 组合对比报告。
+- **2026-12-27** — 重构前端为独立于 ROS 的数值核心；加入 WEG 逐批次观测更新、退化方向抑制与相应测试。
 
 ## 亮点
 
@@ -28,7 +28,7 @@
 
 - **逐批选择** — 以最小特征值为唯一停止判据，不使用条件数或特征值比例；候选顺序固定种子打乱，减轻体素哈希遍历顺序偏置。
 - **弱方向收益早停** — 用冻结先验边缘协方差的弱方向方差下降比例衡量每批收益，连续低收益后提前结束选点，跳过全池与密集回退（[原理与配置](docs/weg_lio_experiment_summary.md)）。
-- **退化方向抑制** — 全部批次仍不足时，将雅可比投影到弱方向并膨胀对应行噪声；整帧只调用一次 `UpdateObserve()`，其内部完成多轮重线性化与状态求解（[DALIO 实验说明](docs/weg_lio_experiment_summary.md)）。
+- **退化方向抑制** — 全部批次仍不足时，将雅可比投影到弱方向并膨胀对应行噪声；整帧只调用一次 `UpdateObserve()`，其内部完成多轮重线性化与状态求解（[WEG 实验说明](docs/weg_lio_experiment_summary.md)）。
 
 ### 自适应多分辨率采样
 
@@ -197,13 +197,13 @@ ros2 bag play "$BAG" --clock --rate 1.0 \
 
 不能仅根据“室内 / 室外”替换传感器外参和描述子视场，例如 UrbanNav 不应加载 `weg_lio_liloc.yaml` 或 `descriptor/liloc.yaml`。
 
-### 开启 DALIO 实验模式
+### 开启 WEG 实验模式
 
-现成的 MCD Ouster 实验入口（自适应采样 + DALIO + 弱方向收益早停）：
+现成的 MCD Ouster 实验入口（自适应采样 + WEG + 弱方向收益早停）：
 
 ```bash
 ros2 launch weg_lio lio.launch.py \
-  sensor_config:="$PWD/src/Location/WEGLIO/config/common/mcd_ouster_adaptive_dalio_gain.yaml" \
+  sensor_config:="$PWD/src/Location/WEGLIO/config/common/mcd_ouster_adaptive_weg_gain.yaml" \
   use_sim_time:=true rviz:=false
 ```
 
@@ -212,17 +212,17 @@ ros2 launch weg_lio lio.launch.py \
 | YAML 参数 | 示例值 | 含义 |
 |---|---|---|
 | `lio.downsample.mode` | `adaptive` | 自适应扫描采样 |
-| `lio.dalio.enable` | `true` | 开启逐批选点与方向抑制 |
-| `lio.dalio.min_eigenvalue` | `30.0` | 6×6 信息矩阵最小特征值门限 |
-| `lio.dalio.batch_size` | `256` | 每批候选点数 |
-| `lio.dalio.dense_max_points` | `8000` | 密集候选池上限 |
-| `lio.dalio.weak_gain.enable` | `true` | 开启弱方向收益指标 |
-| `lio.dalio.weak_gain.early_stop` | `true` | 低收益时提前停止选点 |
-| `lio.dalio.weak_gain.min_gain` | `0.02` | 单批弱方向方差下降比例门限 |
-| `lio.dalio.weak_gain.patience` | `2` | 连续低收益批数 |
-| `lio.dalio.weak_gain.min_batches` | `3` | 早停前的最少完整批数 |
+| `lio.weg.enable` | `true` | 开启逐批选点与方向抑制 |
+| `lio.weg.min_eigenvalue` | `30.0` | 6×6 信息矩阵最小特征值门限 |
+| `lio.weg.batch_size` | `256` | 每批候选点数 |
+| `lio.weg.dense_max_points` | `8000` | 密集候选池上限 |
+| `lio.weg.weak_gain.enable` | `true` | 开启弱方向收益指标 |
+| `lio.weg.weak_gain.early_stop` | `true` | 低收益时提前停止选点 |
+| `lio.weg.weak_gain.min_gain` | `0.02` | 单批弱方向方差下降比例门限 |
+| `lio.weg.weak_gain.patience` | `2` | 连续低收益批数 |
+| `lio.weg.weak_gain.min_batches` | `3` | 早停前的最少完整批数 |
 
-普通自适应采样可将配置换成 `mcd_ouster_adaptive.yaml`，关闭 DALIO 时使用 `mcd_ouster.yaml`。阈值需结合数据验证。选型建议：实时性优先时推荐仅开启 DALIO，存在较大室内外尺度变化或更看重全局精度时优先考虑自适应采样；两者同时开启在白天取得最佳平移 ATE，但耗时高于仅 DALIO。详见 [组合对比报告](docs/weg_lio_experiment_summary.md)。
+普通自适应采样可将配置换成 `mcd_ouster_adaptive.yaml`，关闭 WEG 时使用 `mcd_ouster.yaml`。阈值需结合数据验证。选型建议：实时性优先时推荐仅开启 WEG，存在较大室内外尺度变化或更看重全局精度时优先考虑自适应采样；两者同时开启在白天取得最佳平移 ATE，但耗时高于仅 WEG。详见 [组合对比报告](docs/weg_lio_experiment_summary.md)。
 
 另开终端可实时查看每轮增量的有效平面数量与最小特征值：
 
@@ -286,15 +286,15 @@ ros2 service call /lio_slam/save_optimized_map std_srvs/srv/Trigger '{}'
 
 **精度**使用三条历史轨迹共同覆盖的 Ouster IMU 真值时间戳，白天 3043 个、夜间 2811 个。位置线性插值，姿态使用 SLERP，最大插值间隔 0.2 s。分别做 SE(3) 刚体对齐，保留原始尺度，表中 ATE 为 RMSE。白天 WEG-LIO 平移误差最低，夜间 Super-LIO 平移误差最低，两条序列均为 Super-LIO 旋转误差最低。
 
-**速度与资源**来自各算法的历史运行和 GenZ-LIO 全包补测。Super-LIO 使用自适应采样、关闭 DA-LIO，WEG-LIO 使用[激进早停](docs/weg_lio_experiment_summary.md)，两者均按 1 倍速 ROS 2 回放。GenZ-LIO 0.1.2 离线全速直接读取数据包。平均耗时取各自内部计时，处理速度按 1000 除以平均毫秒数换算。RSS 为进程常驻内存，平均等效逻辑核为进程 CPU 时间除以墙钟时间。离线运行包含读包开销，1 倍速节点包含等待输入的时间，因此 CPU 占用不能直接用于同负载排名。各组均未开启 RViz 和回环后端。WEG-LIO 数据采集于加入 Jet 配色之前。
+**速度与资源**来自各算法的历史运行和 GenZ-LIO 全包补测。Super-LIO 使用自适应采样、关闭 WEG 选点，WEG-LIO 使用[激进早停](docs/weg_lio_experiment_summary.md)，两者均按 1 倍速 ROS 2 回放。GenZ-LIO 0.1.2 离线全速直接读取数据包。平均耗时取各自内部计时，处理速度按 1000 除以平均毫秒数换算。RSS 为进程常驻内存，平均等效逻辑核为进程 CPU 时间除以墙钟时间。离线运行包含读包开销，1 倍速节点包含等待输入的时间，因此 CPU 占用不能直接用于同负载排名。各组均未开启 RViz 和回环后端。WEG-LIO 数据采集于加入 Jet 配色之前。
 
 ### 前端组合消融
 
-在 MCD NTU day_10 / night_04 上，WEG-LIO 前端四种组合（原始 Super-LIO / +自适应采样 / +DALIO / +自适应采样+DALIO）的各阶段处理耗时如下（Release、1× 回放、关闭 RPGO 与 RViz，Intel i7-10750H / 16 GiB）：
+在 MCD NTU day_10 / night_04 上，WEG-LIO 前端四种组合（原始 Super-LIO / +自适应采样 / +WEG / +自适应采样+WEG）的各阶段处理耗时如下（Release、1× 回放、关闭 RPGO 与 RViz，Intel i7-10750H / 16 GiB）：
 
 ![四种组合的各阶段处理耗时](docs/images/combination_compare_timing.png)
 
-DALIO 是主要收益来源：白天四阶段总处理从 13.926 ms 降至 5.320 ms，夜间从 11.724 ms 降至 5.093 ms；仅自适应采样在两条序列上均明显改善 ATE，但降采样阶段耗时增加。完整数据与精度 / 资源分析见 [组合对比报告](docs/weg_lio_experiment_summary.md)。
+WEG 选点是主要收益来源：白天四阶段总处理从 13.926 ms 降至 5.320 ms，夜间从 11.724 ms 降至 5.093 ms；仅自适应采样在两条序列上均明显改善 ATE，但降采样阶段耗时增加。完整数据与精度 / 资源分析见 [组合对比报告](docs/weg_lio_experiment_summary.md)。
 
 ## 排查与文档
 
@@ -307,7 +307,7 @@ DALIO 是主要收益来源：白天四阶段总处理从 13.926 ms 降至 5.320
 
 进一步阅读：
 
-- [WEG-LIO 实验总结报告（DALIO / 自适应采样 / RPGO / NarrowWide）](docs/weg_lio_experiment_summary.md)
+- [WEG-LIO 实验总结报告（WEG 选点 / 自适应采样 / RPGO / NarrowWide）](docs/weg_lio_experiment_summary.md)
 - [WEG-LIO 前端与参考地图重定位](src/Location/WEGLIO/README.md)
 - [前端结构与维护约定](src/Location/WEGLIO/REFACTOR.md)
 - [RPGO 回环、图优化与配置](src/RPGO/README.md)

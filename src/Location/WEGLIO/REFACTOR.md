@@ -7,7 +7,7 @@
 | LioConfig | 启动配置及校验；实例拥有字符串和路径 |
 | MeasurementSynchronizer | 原始传感器时间上的队列和扫描出队 |
 | LioFrontend | 静止初始化、四帧地图播种、传播、去畸变、采样、观测与入图 |
-| PlaneObservationModel | 共用点到面计算，分别组织普通和 DALIO 选择策略 |
+| PlaneObservationModel | 共用点到面计算，分别组织普通和 WEG 选择策略 |
 | ROSWrapper | ROS 参数、传感器解码、输出消息及 TF；通过回调接入高频预测 |
 | ObservationPublisher | 标量迭代计数及按需残差诊断编码 |
 | WEGLIO | 普通节点编排与运行对象生命周期 |
@@ -30,8 +30,8 @@
 - 结构化绑定用于具名记录遍历。
 - std::string_view 用于参数名和当次只读文本；配置、异步任务、错误和持久状态使用拥有存储的类型。
 - ScopedTimer 借用阶段名，调用处使用字符串字面量；Timer 的持久名称键拥有字符串。
-- DALIO 临时容器使用实例私有 std::pmr::unsynchronized_pool_resource。分配发生在并行循环外；自定义上游资源须长寿于模型。
-- [[nodiscard]] 约束更新和保存结果。有效关联数与 DALIO 保留方向数分别解释。
+- WEG 临时容器使用实例私有 std::pmr::unsynchronized_pool_resource。分配发生在并行循环外；自定义上游资源须长寿于模型。
+- [[nodiscard]] 约束更新和保存结果。有效关联数与 WEG 保留方向数分别解释。
 
 ## 行为修正与兼容
 
@@ -52,7 +52,7 @@ cmake --build build_core -j3
 ctest --test-dir build_core --output-on-failure
 ```
 
-完整节点沿用 README 的 ROS/Livox/RPGO 环境。测试覆盖点到面、DALIO、采样、配置所有权、重置、同步、保存失败和动态重定位；ROS 配置测试遍历现有传感器 YAML。
+完整节点沿用 README 的 ROS/Livox/RPGO 环境。测试覆盖点到面、WEG、采样、配置所有权、重置、同步、保存失败和动态重定位；ROS 配置测试遍历现有传感器 YAML。
 
 ## 性能测量
 

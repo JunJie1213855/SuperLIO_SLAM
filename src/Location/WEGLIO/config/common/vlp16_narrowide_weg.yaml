@@ -1,33 +1,39 @@
-# LiLOC School: raw IMU acceleration in g (sample norm 0.993).
-# Extrinsic follows existing SE3LIO mid360.yaml, not a new calibration.
+# Experimental WEG mode; sensor settings copied from vlp16_narrowide.yaml.
 /**:
   ros__parameters:
+    # map
     lio:
       map:
         save_map: false
-        if_filter: false
-        save_map_dir: map
-        map_name: map.pcd
-        ds_size: 0.3
+        if_filter: true
+        save_map_dir: "map"
+        map_name: "map.pcd"
+        ds_size: 0.25
         save_interval: 500
+
+      # ros topic
       ros:
-        lidar_topic: /livox/lidar
-        imu_topic: /livox/imu
+        lidar_topic: "velodyne_points"
+        imu_topic: "vectornav/IMU"
+
+      # sensor
       sensor:
-        lidar_type: 1
-        blind: 2.0
-        maxrange: 100.0
+        lidar_type: 3
+        blind: 0.00
+        maxrange: 60.0
         filter_rate: 3
         enable_downsample: true
         voxel_fliter_size: 0.25
-        gravity_norm: 9.7946
+        gravity_norm: 9.810
         imu_type: 1
         imu_na: 0.1
         imu_ng: 0.1
         imu_nba: 0.0001
         imu_nbg: 0.0001
+
+      # down sample
       downsample:
-        mode: adaptive
+        mode: adaptive             # fixed / adaptive (GenZ-LIO)
         adaptive:
           window_size: 5
           scale_threshold_m: 30.0
@@ -42,37 +48,26 @@
           p_gain_max: 5.0e-05
           d_gain_min: 5.0e-08
           d_gain_max: 5.0e-07
+
+      # extrinsic
       extrinsic:
-        lidar_imu:
-          - 0.04165
-          - 0.02326
-          - -0.0284
-          - 1.0
-          - 0.0
-          - 0.0
-          - 0.0
-          - 1.0
-          - 0.0
-          - 0.0
-          - 0.0
-          - 1.0
-        odom_robo:
-          - 0.0
-          - 0.0
-          - 0.0
-          - 0.0
-          - 0.0
-          - 0.0
+        lidar_imu: [-0.018, -0.12, -0.09, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+        odom_robo: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
       hash_map:
+
         hash_capacity: 2000000
-        vox_resolution: 0.5
+        vox_resolution: 0.3
+
+      # eskf
       kf:
         kf_type: 0
         kf_max_iterations: 4
         kf_align_gravity: true
         kf_quit_eps: 0.001
+
+      # output
       output:
-        robot: false
+        robot: true
         plan_env_world: false
         plan_env_body: false
         ml_map: false
@@ -80,13 +75,13 @@
         map: true
         dense: false
         pub_step: 1
+
       eva:
         timer: true
 
-      # Batched candidate selection and degeneracy-aware iterated update.
-      # Keep the default threshold; all non-DALIO settings match liloc.yaml.
-      dalio:
+      # Experimental WEG: unweighted pose H^T H minimum-eigenvalue criterion only.
+      weg:
         enable: true
-        min_eigenvalue: 20.0
-        batch_size: 256
+        min_eigenvalue: 60.0
+        batch_size: 512
         dense_max_points: 8000

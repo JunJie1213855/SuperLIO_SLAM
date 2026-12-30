@@ -54,7 +54,7 @@ class WEGLIO final {
   const ROSWrapper::Ptr& adapter() const { return adapter_; }
   /*! 当前是否有点云残差或指标订阅者需要完整诊断数据。 */
   bool diagnosticsWanted() const { return diagnostics_->wanted(); }
-  /*! 有订阅者时发布点级残差与指标，DALIO 模式下周期输出摘要日志。 */
+  /*! 有订阅者时发布点级残差与指标，WEG 模式下周期输出摘要日志。 */
   void publishObservationDiagnostics();
   /*! 自适应采样模式下按传感器时间限频输出采样器控制统计。 */
   void reportDownsample();

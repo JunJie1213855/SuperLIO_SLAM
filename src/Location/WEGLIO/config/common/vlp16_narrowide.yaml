@@ -78,8 +78,8 @@
       eva:
         timer: true
 
-      # Experimental DALIO: unweighted pose H^T H minimum-eigenvalue criterion only.
-      dalio:
+      # Experimental WEG: unweighted pose H^T H minimum-eigenvalue criterion only.
+      weg:
         enable: false
         min_eigenvalue: 20.0
         batch_size: 256

@@ -7,7 +7,7 @@ ROS 2 Humble 的 LiDAR/IMU 实时定位建图与参考地图重定位。回环�
 ## 模块
 
 - `src/lio/LioFrontend.cpp`：独立于 ROS 的传播、去畸变、采样和地图更新。
-- `src/lio/PlaneObservationModel.cpp`：普通与 DALIO 点到面迭代观测，共用平面和雅可比计算。
+- `src/lio/PlaneObservationModel.cpp`：普通与 WEG 点到面迭代观测，共用平面和雅可比计算。
 - `src/lio/weg_lio.cpp`：普通节点编排、生命周期、输出和地图记录连接。
 - `src/lio/ESKF.cpp`：18 维状态和协方差、预测与观测更新。
 - `src/lio/weg_lio_reloc.cpp`：局部地图初始化、异步参考地图配准、状态及协方差坐标变换、参考地图跟踪。
@@ -93,10 +93,10 @@ VN100 body 真值变换到同一个 Ouster IMU 坐标系；`spline.csv` 的控�
 其余设置与固定 MCD 配置一致。自适应模式使用尺度 `d` 估计、`d/2` 入图，
 日志会显示实际估计点数、入图点数及尺度变化；点数目标为软约束。
 
-实验性 DA-LIO 使用 [mcd_ouster_dalio.yaml](config/common/mcd_ouster_dalio.yaml)。
-它与固定 MCD 配置相同，仅打开 `lio.dalio.enable`，当前阈值为 30、批大小为 256。
-自适应采样与 DA-LIO 同时开启时使用
-[mcd_ouster_adaptive_dalio.yaml](config/common/mcd_ouster_adaptive_dalio.yaml)。
+实验性 WEG 使用 [mcd_ouster_weg.yaml](config/common/mcd_ouster_weg.yaml)。
+它与固定 MCD 配置相同，仅打开 `lio.weg.enable`，当前阈值为 30、批大小为 256。
+自适应采样与 WEG 同时开启时使用
+[mcd_ouster_adaptive_weg.yaml](config/common/mcd_ouster_adaptive_weg.yaml)。
 
 传感器配置支持 Livox、Velodyne、Robosense、Unitree 等。点云逐点时间、IMU 同步和 LiDAR/IMU 外参应正确。启动需短暂静止或低动态初始化。
 
@@ -105,7 +105,7 @@ VN100 body 真值变换到同一个 Ouster IMU 坐标系；`spline.csv` 的控�
 - `/lio/cloud_world`：里程计世界系当前扫描，可直接接 RPGO 的 `cloud_coordinates=odom` 输入。
 - `/lio/cloud_world_dense`：启用 dense 输出时的完整去畸变扫描。
 - `/lio/observation/points`、`/lio/observation/metrics`：点到面残差和观测统计。
-- `/lio/observation/count`：每次 ESKF 增量求解所采用的有效点到面观测数（DALIO 下为方向投影前的关联数），以及 DALIO 实验路径的最小特征值，类型 `weg_lio/msg/ObservationCount`。普通路径的 `min_eigenvalue` 为 `NaN`。
+- `/lio/observation/count`：每次 ESKF 增量求解所采用的有效点到面观测数（WEG 下为方向投影前的关联数），以及 WEG 实验路径的最小特征值，类型 `weg_lio/msg/ObservationCount`。普通路径的 `min_eigenvalue` 为 `NaN`。
 
 前端 TF 为 `world → imu`。回环后端独立发布 `map → world`。点云、位姿和 TF 保留传感器时间，重播到过去或更换会话时重启节点。
 
@@ -128,13 +128,13 @@ ros2 topic echo /lio/observation/count
 
 脚本依赖 `rclpy`、matplotlib 和桌面图形环境，可通过 `sudo apt install python3-matplotlib python3-tk` 安装绘图库和 Tk 后端。也可以从源码运行 `/usr/bin/python3 src/Location/WEGLIO/scripts/plot_observation_count.py`，其他参数见 `--help`。
 
-按传感器时间实时查看观测数和 DALIO 最小特征值，使用工作区工具：
+按传感器时间实时查看观测数和 WEG 最小特征值，使用工作区工具：
 
 ```bash
 python3 tools/online_view_metrics.py --config tools/configs/metrics.yaml
 ```
 
-它在同一话题上订阅 `min_eigenvalue`，上图为有效点到面观测数和输入点数，下图为 DALIO 最小特征值随传感器时间的变化；未开启 DALIO 时该字段为 `NaN`，曲线留空。话题、字段、显示区域、时间窗口和开关均由 [configs/metrics.yaml](../../../tools/configs/metrics.yaml) 配置，其中 DALIO 参考线应改为实际使用的 `lio.dalio.min_eigenvalue`。详见 [工具说明](../../../tools/README.md)。
+它在同一话题上订阅 `min_eigenvalue`，上图为有效点到面观测数和输入点数，下图为 WEG 最小特征值随传感器时间的变化；未开启 WEG 时该字段为 `NaN`，曲线留空。话题、字段、显示区域、时间窗口和开关均由 [configs/metrics.yaml](../../../tools/configs/metrics.yaml) 配置，其中 WEG 参考线应改为实际使用的 `lio.weg.min_eigenvalue`。详见 [工具说明](../../../tools/README.md)。
 
 ## 已有地图重定位
 
@@ -261,36 +261,36 @@ ros2 launch weg_lio relocation.launch.py \
 
 没有有效姿态消息时，默认模式显示 `WAITING_FOR_IMU_ORIENTATION`。加载有效初值后进入 `LOCAL_TRACKING`。显式选择 `stationary` 时可使用静止样本估计姿态与陀螺仪零偏。
 
-## 实验：GenZ 采样 + DALIO 批选择与方向抑制
+## 实验：GenZ 采样 + WEG 批选择与方向抑制
 
-推荐方案：如果没有比较极端的狭窄场景，推荐采用 Super-LIO + DALIO 批选择与方向抑制即可，如果存在较大的室内和室外尺度变化，推荐采用 Super-LIO + GenZ-LIO 自适应滤波。详情依据参考报告 [实验总结报告](../../../docs/weg_lio_experiment_summary.md)。
+推荐方案：如果没有比较极端的狭窄场景，推荐采用 Super-LIO + WEG 批选择与方向抑制即可，如果存在较大的室内和室外尺度变化，推荐采用 Super-LIO + GenZ-LIO 自适应滤波。详情依据参考报告 [实验总结报告](../../../docs/weg_lio_experiment_summary.md)。
 
-仅 WEG-LIO 前端支持此实验分支，默认关闭。现成的 [vlp16_narrowide_dalio.yaml](config/common/vlp16_narrowide_dalio.yaml) 开启实验模式；普通 `vlp16_narrowide.yaml` 保持关闭。工作区根目录运行：
+仅 WEG-LIO 前端支持此实验分支，默认关闭。现成的 [vlp16_narrowide_weg.yaml](config/common/vlp16_narrowide_weg.yaml) 开启实验模式；普通 `vlp16_narrowide.yaml` 保持关闭。工作区根目录运行：
 
 ```bash
 source install/setup.sh
 ros2 launch weg_lio lio.launch.py \
-  sensor_config:="$PWD/src/Location/WEGLIO/config/common/vlp16_narrowide_dalio.yaml" \
+  sensor_config:="$PWD/src/Location/WEGLIO/config/common/vlp16_narrowide_weg.yaml" \
   use_sim_time:=true rviz:=true
 ```
 
-LiLOC Session A 可直接使用 [liloc_dalio.yaml](config/common/liloc_dalio.yaml)：与 `liloc.yaml` 的传感器、自适应采样和输出配置一致，开启分批选点与退化方向抑制，阈值 20、每批 256 点、密集候选池上限 8000 点。
+LiLOC Session A 可直接使用 [liloc_weg.yaml](config/common/liloc_weg.yaml)：与 `liloc.yaml` 的传感器、自适应采样和输出配置一致，开启分批选点与退化方向抑制，阈值 20、每批 256 点、密集候选池上限 8000 点。
 
 在其他传感器 YAML 的 `ros__parameters` 下同样可以添加：
 
 ```yaml
 lio.downsample.mode: adaptive
-lio.dalio.enable: true
-lio.dalio.min_eigenvalue: 20.0
-lio.dalio.batch_size: 256
-lio.dalio.dense_max_points: 8000
+lio.weg.enable: true
+lio.weg.min_eigenvalue: 20.0
+lio.weg.batch_size: 256
+lio.weg.dense_max_points: 8000
 ```
 
 使用未加权 6×6 位姿 `H^T H` 的最小特征值决定是否继续处理候选批次；不使用条件数、特征值比例或其他退化判据。该最小值同步写入每轮 `ObservationCount.min_eigenvalue`；普通路径为 `NaN`。256 是每批候选点数，不是有效残差数。固定种子打乱候选顺序，以减轻体素哈希遍历顺序偏置。
 
 初次线性化信息不足时，用更密的 d/2 入图点云替换候选池（最多 8000 点），重新选择，不重复累计两个分辨率。后续迭代若选中前缀信息下降，先使用池中全部候选，再按同一特征值门限投影雅可比；被移除的敏感度通过传播先验协方差膨胀逐行噪声。整个扫描仅调用一次 `UpdateObserve()`；该调用内部按 `lio.kf.kf_max_iterations` 执行多轮重线性化与状态增量求解，达到收敛门限时可提前退出；地图仍使用原有完整视场入图云。此处逐行噪声模型是实验近似，不保证长期退化下不漂移。
 
-日志 `DALIO` 输出候选池大小、已选候选数、有效平面数、是否切换密集池、最小特征值和弱方向数。`/lio/observation/count` 持续输出每轮关联有效平面数（投影前），不是可靠方向数。存在订阅者时，实验分支也发布 `/lio/observation/points` 和 `/lio/observation/metrics`：点云包含投影前的有效关联平面点，诊断中的雅可比是经方向投影后的值，`information` 为对应行的 `1/variance`。关闭 `lio.dalio.enable` 恢复原有路径。修改启动参数后须重启；阈值 20 是复现实验起点，尚未通过真实数据标定。
+日志 `WEG` 输出候选池大小、已选候选数、有效平面数、是否切换密集池、最小特征值和弱方向数。`/lio/observation/count` 持续输出每轮关联有效平面数（投影前），不是可靠方向数。存在订阅者时，实验分支也发布 `/lio/observation/points` 和 `/lio/observation/metrics`：点云包含投影前的有效关联平面点，诊断中的雅可比是经方向投影后的值，`information` 为对应行的 `1/variance`。关闭 `lio.weg.enable` 恢复原有路径。修改启动参数后须重启；阈值 20 是复现实验起点，尚未通过真实数据标定。
 
 候选点面关联在 TBB 中并行执行，合并时保持原有的确定性打乱顺序；批次循环和每批后的特征值判断仍为串行，以保留阈值早停语义。迭代内重关联和逐行信息累加也为并行，状态迭代本身仍按顺序执行。真实数据对比仍应同时检查轨迹误差、弱方向持续时间和处理耗时。
 
@@ -302,11 +302,11 @@ lio.dalio.dense_max_points: 8000
 | --- | --- |
 | `undistort` | IMU 传播与逐点运动补偿 |
 | `downsample_avg` | 自适应/固定降采样 |
-| `batch_select` | DALIO 更新前的初始分批选点（批内点面关联并行，批次循环串行）；普通路径无此阶段 |
+| `batch_select` | WEG 更新前的初始分批选点（批内点面关联并行，批次循环串行）；普通路径无此阶段 |
 | `state_estimation` | 一次 `kf_->UpdateObserve()` 迭代更新，包含其内部并行点面关联、矩阵构建和 ESKF 更新 |
 | `map_update` | 当前扫描降采样点插入局部体素地图 |
-| `Observe` | `Observe()` 或 `ObserveDalio()` 的总时间 |
+| `Observe` | `PlaneObservationModel::update()` 的总时间（内部走普通或 WEG 路径） |
 | `StateProcess` | `undistort`、`downsample_avg`、`Observe`、`map_update` 的总时间 |
 | `Output` | 里程计、点云发布和可选地图缓存写入 |
 
-DALIO 迭代过程中因信息下降而触发的额外补选和密集池替换计入 `state_estimation`，不计入 `batch_select`。比较两种算法时应使用相同数据、回放倍率、线程配置和日志级别，并避免同时打开 RViz 或逐点观测订阅，以免诊断发布改变 DALIO 的处理时间。
+WEG 迭代过程中因信息下降而触发的额外补选和密集池替换计入 `state_estimation`，不计入 `batch_select`。比较两种算法时应使用相同数据、回放倍率、线程配置和日志级别，并避免同时打开 RViz 或逐点观测订阅，以免诊断发布改变 WEG 的处理时间。

@@ -102,7 +102,7 @@ struct DownsampleConfig {
 };
 
 /**
- * @brief DALIO 批次观测选择和弱方向抑制的启动配置。
+ * @brief WEG 批次观测选择和弱方向抑制的启动配置。
  *
  * @par 核心 API / 数据
  * enabled 控制实验路径；batch_size 控制逐批选择；dense_max_points 限制密集回退池。
@@ -114,14 +114,14 @@ struct DownsampleConfig {
  *
  * @par 使用示例
  * @code{.cpp}
- * weg_lio::DalioConfig selection;
+ * weg_lio::WegConfig selection;
  * selection.enabled = true;
  * selection.batch_size = 256;
  * @endcode
  */
-struct DalioConfig {
+struct WegConfig {
   // ==================== 核心成员 ====================
-  // 是否启用 DALIO 分批选择、弱方向抑制及投影观测路径
+  // 是否启用 WEG 分批选择、弱方向抑制及投影观测路径
   bool enabled = false;
   // 每批处理的候选点数
   int batch_size = 256;
@@ -235,7 +235,7 @@ struct MapRecorderConfig {
  *
  * @par 核心 API / 数据
  * - validate()：检查数值范围、外参、迭代次数、采样与保存参数。
- * - sensor/extrinsic/filter/downsample/dalio/local_map 描述算法配置。
+ * - sensor/extrinsic/filter/downsample/weg/local_map 描述算法配置。
  * - output/recorder/topic/timing 描述运行边界；update_reference_map 控制参考图插入。
  *
  * @par 职责与约定
@@ -261,8 +261,8 @@ struct LioConfig {
   ESKF::Options filter;
   // 固定/自适应扫描降采样配置
   DownsampleConfig downsample;
-  // DALIO 实验观测路径配置
-  DalioConfig dalio;
+  // WEG 实验观测路径配置
+  WegConfig weg;
   // 局部体素地图尺寸与容量
   LocalMapConfig local_map;
   // 常规位姿、扫描与辅助输出选项

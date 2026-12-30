@@ -75,7 +75,7 @@
       eva:
         timer: true
 
-      dalio:
+      weg:
         enable: false
         min_eigenvalue: 20.0
         batch_size: 256

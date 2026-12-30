@@ -8,31 +8,31 @@
 
 ## 1. 摘要
 
-- **DALIO 是前端提速的主要来源。** 固定采样下，MCD NTU 白天四阶段总处理从 13.926 ms 降到 5.320 ms（-61.8%），夜间从 11.724 ms 降到 5.093 ms（-56.6%）；CPU 从 1.13–1.23 核降到 0.47–0.50 核；内存基本不变。
-- **自适应采样用耗时换精度。** DALIO 开启时，自适应采样使四阶段总处理增加约 51%（白天 5.320 → 8.032 ms，夜间 5.093 → 7.684 ms），主要来自降采样阶段；但两条序列的平移 ATE 都改善（白天 1.5505 → 1.1004 m，夜间 1.6244 → 1.5597 m）。
-- **四组合中各有胜负。** 自适应 + DALIO 在白天取得最佳平移 ATE（1.1004 m），夜间则是仅自适应采样最佳（1.3824 m）；实时性优先时仅 DALIO 最合适。
+- **WEG 逐批选点是前端提速的主要来源。** 固定采样下，MCD NTU 白天四阶段总处理从 13.926 ms 降到 5.320 ms（-61.8%），夜间从 11.724 ms 降到 5.093 ms（-56.6%）；CPU 从 1.13–1.23 核降到 0.47–0.50 核；内存基本不变。
+- **自适应采样用耗时换精度。** WEG 开启时，自适应采样使四阶段总处理增加约 51%（白天 5.320 → 8.032 ms，夜间 5.093 → 7.684 ms），主要来自降采样阶段；但两条序列的平移 ATE 都改善（白天 1.5505 → 1.1004 m，夜间 1.6244 → 1.5597 m）。
+- **四组合中各有胜负。** 自适应 + WEG 在白天取得最佳平移 ATE（1.1004 m），夜间则是仅自适应采样最佳（1.3824 m）；实时性优先时仅 WEG 最合适。
 - **RPGO 不拖慢前端，但显著增加内存。** 开启回环后前端四阶段耗时基本不变；同一关键帧集合上平移 ATE 白天下降 20.6%、夜间下降 7.1%；两进程合计平均 RSS 从约 263–280 MiB 增至 517–572 MiB，峰值约 939–998 MiB。
 - **当前版相对旧版的主要改进是长序列末端稳定性。** NarrowWide tracked-02 旧版在约 558 s 后发散，全程平移 ATE 14.84 m；当前版为 0.227 m 且全程无同类跳变。MCD 上两版差异在约 7% 以内，无稳定提升。
 - **精度与耗时结论仍需复验。** 大多数实验每个模式每条序列只做了一次完整回放，缺少重复实验统计；报告代码版本多为 `9a8100e`，旧/当前对比的当前版为 `ef0df4e`，早于当前 HEAD。
 
 ## 2. 内容地图与数据来源
 
-本报告由 `docs/` 下 12 篇实验与设计报告归纳整合而成；整合完成后原始报告已删除，以下保留文件名用于追溯数据来源，内容均可在本总结对应章节查阅。
+本报告由 `docs/` 下原 12 篇实验与设计报告归纳整合而成；整合完成后原始报告已删除，以下按主题列出所融合的内容。
 
-| 主题 | 原报告（已合并） | 核心内容 |
-|---|---|---|
-| DALIO 实现 | `da_lio_experiment.md` | 逐批选点、退化方向投影、逐行噪声、并行化、诊断、UrbanNav 与 MCD 结果、局限 |
-| 固定采样 DALIO | `da_lio_fixed_compare.md` | 固定采样、RPGO 关闭下原始 Super-LIO 与 +DALIO 对比 |
-| 自适应采样 DALIO | `da_lio_adaptive_mcd.md` | 自适应采样下 DALIO 关/开的速度、资源与精度对比 |
-| 自适应滤波 | `da_lio_adaptive_filter_compare.md` | DALIO 开启时自适应采样关/开对比 |
-| RPGO 回环 | `da_lio_rpgo_compare.md` | 自适应 + DALIO 前端下 RPGO 关/开对比，含后端阶段耗时与资源 |
-| 四组合统一对比 | `weg_lio_combination_compare.md` | 原始 / 仅自适应 / 仅 DALIO / 自适应 + DALIO 的完整对比 |
-| 弱方向收益早停 | `weak_gain.md` | 早停判据、配置项、日志字段与适用范围 |
-| MCD 旧版对比 | `mcd_old_vs_current_accuracy.md` | 旧 LIO-SLAM-ROS2 与当前 SuperLIO-SLAM 在 MCD 上的精度对比 |
-| NarrowWide 旧版对比 | `narrowwide_old_vs_current_accuracy.md` | tracked-02 上旧版末端发散与当前版稳定性对比 |
-| tracked-02 精度 | `narrowwide_tracked_02_accuracy.md` | 当前自适应配置的 ATE、RPE、回环一致性与官方基准对照 |
-| tracked-02 建图 | `narrowwide_tracked_02_mapping.md` | 实机建图结果、保存内容、RViz 与 planner-ros2 接入 |
-| 已撤回实验 | `weg_lio_observation_ablation.md` | 协方差加权、点距离混合观测的撤回说明与历史数据 |
+| 主题 | 核心内容 |
+|---|---|
+| WEG 实现 | 逐批选点、退化方向投影、逐行噪声、并行化、诊断、UrbanNav 与 MCD 结果、局限 |
+| 固定采样对比 | 固定采样、RPGO 关闭下原始 Super-LIO 与 +WEG 对比 |
+| 自适应采样对比 | 自适应采样下 WEG 关/开的速度、资源与精度对比 |
+| 自适应滤波对比 | WEG 开启时自适应采样关/开对比 |
+| RPGO 回环对比 | 自适应 + WEG 前端下 RPGO 关/开对比，含后端阶段耗时与资源 |
+| 四组合统一对比 | 原始 / 仅自适应 / 仅 WEG / 自适应 + WEG 的完整对比 |
+| 弱方向收益早停 | 早停判据、配置项、日志字段与适用范围 |
+| MCD 旧版对比 | 旧 LIO-SLAM-ROS2 与当前 SuperLIO-SLAM 在 MCD 上的精度对比 |
+| NarrowWide 旧版对比 | tracked-02 上旧版末端发散与当前版稳定性对比 |
+| tracked-02 精度 | 当前自适应配置的 ATE、RPE、回环一致性与官方基准对照 |
+| tracked-02 建图 | 实机建图结果、保存内容、RViz 与 planner-ros2 接入 |
+| 已撤回实验 | 协方差加权、点距离混合观测的撤回说明与历史数据 |
 
 建议阅读顺序：先看第 1 节摘要建立整体认识，再按关心的问题阅读第 3–8 节；需要复现时重点看第 3 节的实验设置与评估口径，以及第 11 节的局限与复验建议。
 
@@ -42,36 +42,36 @@
 
 | 数据 | 序列 | 时长 / 规模 | 真值与轨迹 | 主要用途 |
 |---|---|---|---|---|
-| MCD NTU（白天） | `ntu_day_10_os1_128` | 324.68 s（约 3248 帧点云） | VN100 body → Ouster IMU，真值轨迹约 1783.3 m | 四组合、DALIO、RPGO、旧/当前 |
-| MCD NTU（夜间） | `ntu_night_04_os1_128` | 296.56 s（约 2966 帧点云） | 同上，真值轨迹约 1458.9 m | 四组合、DALIO、RPGO、旧/当前 |
-| UrbanNav | `2020-03-14-16-45-35` | 30 s，每个模式 3 次（并行化前后验证） | 报告未给出轨迹长度 | 并行化前后普通 / DALIO 对比 |
+| MCD NTU（白天） | `ntu_day_10_os1_128` | 324.68 s（约 3248 帧点云） | VN100 body → Ouster IMU，真值轨迹约 1783.3 m | 四组合、WEG、RPGO、旧/当前 |
+| MCD NTU（夜间） | `ntu_night_04_os1_128` | 296.56 s（约 2966 帧点云） | 同上，真值轨迹约 1458.9 m | 四组合、WEG、RPGO、旧/当前 |
+| UrbanNav | `2020-03-14-16-45-35` | 30 s，每个模式 3 次（并行化前后验证） | 报告未给出轨迹长度 | 并行化前后普通 / WEG 对比 |
 | NarrowWide tracked-02 | `/home/ros/dataset/NarrowWide/tracked-02` | 577.8 s，5779 个有效匹配位姿 | VN-100 IMU 真值，轨迹 269.16 m；估计 272.41 m | 精度、旧/当前、建图 |
 
 说明：NarrowWide tracked robot 的真值即 IMU 位姿，与 `/lio/odom`（child frame 为 `imu`）同坐标系，无需额外外参；MCD 真值需先用 `atv_calib.yaml` 的 `T_body_os_imu` 从 VN100 body 转到 Ouster IMU。
 
-### 3.2 采样与 DALIO 配置
+### 3.2 采样与 WEG 配置
 
 - **固定采样**：`lio.downsample.mode: fixed`，体素边长 0.5 m。
 - **自适应采样**：初始边长 0.5 m，范围 0.02–1.0 m，窗口 5，目标点数 1000–4000；估计使用边长 `d`，入图使用 `d/2`。`lio.hash_map.vox_resolution` 是 OctVox 局部地图根体素边长，与采样尺度独立。
-- **DALIO（MCD / UrbanNav）**：`lio.dalio.enable: true`，阈值 `min_eigenvalue: 30.0`，`batch_size: 256`，`dense_max_points: 8000`。NarrowWide VLP16 实验配置为阈值 60、批大小 1000。
-- **四组合传感器配置**：原始 `mcd_ouster.yaml`；仅自适应 `mcd_ouster_adaptive.yaml`；仅 DALIO `mcd_ouster_dalio.yaml`；自适应 + DALIO `mcd_ouster_adaptive_dalio.yaml`。
+- **WEG（MCD / UrbanNav）**：`lio.weg.enable: true`，阈值 `min_eigenvalue: 30.0`，`batch_size: 256`，`dense_max_points: 8000`。NarrowWide VLP16 实验配置为阈值 60、批大小 1000。
+- **四组合传感器配置**：原始 `mcd_ouster.yaml`；仅自适应 `mcd_ouster_adaptive.yaml`；仅 WEG `mcd_ouster_weg.yaml`；自适应 + WEG `mcd_ouster_adaptive_weg.yaml`。
 - **RPGO（MCD）**：backend `outdoor.yaml`、adapter `weg_lio_mcd.yaml`、descriptor `mcd.yaml`、registration `outdoor.yaml`；SOLiD 描述子 + `kimera_pcm` 图求解器；阶段计时时关闭 Session 录制与地图保存。
-- **弱方向早停**：`mcd_ouster_adaptive_dalio_gain.yaml` 中 `weak_gain.enable: true`、`early_stop: true`、`min_gain: 0.02`、`patience: 2`、`min_batches: 3`。
+- **弱方向早停**：`mcd_ouster_adaptive_weg_gain.yaml` 中 `weak_gain.enable: true`、`early_stop: true`、`min_gain: 0.02`、`patience: 2`、`min_batches: 3`。
 
 ### 3.3 评估与计时口径
 
 - 轨迹误差：ATE 使用 SE(3) Umeyama 对齐、不修正尺度；RPE 使用 1 帧步长（NarrowWide 另加 10 帧）。MCD 按 0.02 s 容差关联真值与估计，同时报告全程和排除前 2 s；NarrowWide 在估计时间戳对真值做位置线性插值、姿态 SLERP（最大间隔 0.2 s，不外推）后关联。
-- 计时来自节点 `lio.eva.timer: true`：`downsample_avg`（降采样）、`undistort`（IMU 传播与去畸变）、`batch_select`（DALIO 初始分批选点）、`state_estimation`（一次 ESKF 迭代更新，含内部关联与矩阵构建）、`map_update`（局部地图插入）、`Output`（发布与输出）。
-- `StateProcess` = `undistort` + `downsample_avg` + `Observe` + `map_update`，其中 `Observe` 在 DALIO 下包含 `batch_select` 与 `state_estimation`。四阶段总处理即指该值。
+- 计时来自节点 `lio.eva.timer: true`：`downsample_avg`（降采样）、`undistort`（IMU 传播与去畸变）、`batch_select`（WEG 初始分批选点）、`state_estimation`（一次 ESKF 迭代更新，含内部关联与矩阵构建）、`map_update`（局部地图插入）、`Output`（发布与输出）。
+- `StateProcess` = `undistort` + `downsample_avg` + `Observe` + `map_update`，其中 `Observe` 在 WEG 下包含 `batch_select` 与 `state_estimation`。四阶段总处理即指该值。
 - `p95` 为单阶段或 `StateProcess` 的统计值；耗图中的“各阶段 p95 堆叠”不等于 `StateProcess` 的 p95，后者以表格为准。
 - 回放使用 `benchmark_lio.py` 按原始 CDR 字节发布；报告中的完整回放均满足 `target_rate_met`、`scan_coverage_met` 与 `valid = true`，实际倍率约 1.000。
 - **单次运行提示**：除 UrbanNav 的 3 次重复外，四组合、固定/自适应单因素、RPGO、旧/当前等实验每种配置每条序列基本只做一次完整回放。
 
-## 4. DALIO 实验分支与弱方向早停
+## 4. WEG 实验分支与弱方向早停
 
 ### 4.1 逐批选点与退化方向抑制
 
-DALIO 由 `lio.dalio.enable` 控制，默认关闭；开启后保留相同的 IMU 传播、去畸变、局部体素地图与 18 维迭代 ESKF，只改变观测阶段：
+WEG 由 `lio.weg.enable` 控制，默认关闭；开启后保留相同的 IMU 传播、去畸变、局部体素地图与 18 维迭代 ESKF，只改变观测阶段：
 
 1. **构造候选池**：从当前估计点云取候选点，用固定随机种子打乱索引，避免体素哈希遍历顺序造成空间偏置。
 2. **分批关联**：每批取 `batch_size` 个候选点做点到面关联，通过平面拟合与残差门限的点累加未加权信息矩阵 `H = Σ J_j J_jᵀ`。
@@ -82,7 +82,7 @@ DALIO 由 `lio.dalio.enable` 控制，默认关闭；开启后保留相同的 IM
 
 ### 4.2 弱方向收益早停
 
-`weak_gain.md` 在 DALIO 的几何阈值之外新增基于“弱方向方差收益”的提前停止：
+`weak_gain.md` 在 WEG 的几何阈值之外新增基于“弱方向方差收益”的提前停止：
 
 - 冻结传播先验的位姿边缘协方差 `P = L Lᵀ`，额外计算 `G = 1000 Lᵀ H L`、`A = I + G`；`G` 特征值低于 1 的方向构成弱方向投影 `Π`（首批使用全部方向）。
 - 单批收益定义为 `tr(Π(A_old⁻¹ − A_new⁻¹)) / tr(Π A_old⁻¹)`，即新批次消除旧弱方向剩余方差的比例；无旧弱方向时收益置 1。
@@ -92,17 +92,17 @@ DALIO 由 `lio.dalio.enable` 控制，默认关闭；开启后保留相同的 IM
 
 ### 4.3 诊断与统计
 
-- `/lio/observation/count` 发布每轮 ESKF 增量的有效点到面观测数与 DALIO 最小特征值（普通路径为 `NaN`）。
-- DALIO 存在逐点诊断订阅时发布 `/lio/observation/points` 与 `/lio/observation/metrics`：诊断点云是方向投影前的有效关联点，雅可比为投影后的值，`information = 1/variance`。
-- 存在逐点诊断订阅时额外复制和发布数据会改变 DALIO 的测量时间，因此性能实验关闭 RViz 与逐点订阅。
+- `/lio/observation/count` 发布每轮 ESKF 增量的有效点到面观测数与 WEG 最小特征值（普通路径为 `NaN`）。
+- WEG 存在逐点诊断订阅时发布 `/lio/observation/points` 与 `/lio/observation/metrics`：诊断点云是方向投影前的有效关联点，雅可比为投影后的值，`information = 1/variance`。
+- 存在逐点诊断订阅时额外复制和发布数据会改变 WEG 的测量时间，因此性能实验关闭 RViz 与逐点订阅。
 - 早停与收益指标仅用于选点/停止；建图仍使用完整视场入图点云，不因早停减少地图点。
 
 ## 5. 前端性能与精度
 
 ### 5.1 UrbanNav 并行化验证
 
-- 并行化前（串行选点）：普通路径 `StateProcess` 2.477 ms，DALIO 3.115 ms；DALIO 的 `state_estimation` 虽低于普通路径，但新增 `batch_select` 0.940 ms，总耗时反而更高。
-- 并行化后（同一会话）：DALIO `StateProcess` 1.783 ms，普通路径 2.827 ms；DALIO 自身总处理 3.115 → 1.783 ms（约 -42.8%），`batch_select` 0.940 → 0.233 ms，`state_estimation` 1.181 → 0.409 ms。普通路径代码未改，绝对时间随主机负载变化，因此应重点看同一会话内的普通/DALIO 对比。
+- 并行化前（串行选点）：普通路径 `StateProcess` 2.477 ms，WEG 3.115 ms；WEG 的 `state_estimation` 虽低于普通路径，但新增 `batch_select` 0.940 ms，总耗时反而更高。
+- 并行化后（同一会话）：WEG `StateProcess` 1.783 ms，普通路径 2.827 ms；WEG 自身总处理 3.115 → 1.783 ms（约 -42.8%），`batch_select` 0.940 → 0.233 ms，`state_estimation` 1.181 → 0.409 ms。普通路径代码未改，绝对时间随主机负载变化，因此应重点看同一会话内的普通/WEG 对比。
 - 参数探索显示：降低阈值、减小批大小会减少选点数并降低 `state_estimation`，但阈值过低或批过小可能在重线性化后触发全池回退，导致耗时与方差上升；阈值和批大小需按传感器与场景标定。
 
 ### 5.2 MCD 四组合：性能与资源
@@ -111,8 +111,8 @@ DALIO 由 `lio.dalio.enable` 控制，默认关闭；开启后保留相同的 IM
 |---|---:|---:|---:|---:|
 | 原始 Super-LIO | 13.926 / 23.279 | 11.724 / 17.430 | 1.23 / 1.13 | 269.5 / 245.6 |
 | 仅自适应采样 | 12.086 / 16.546 | 11.439 / 16.494 | 0.87 / 0.86 | 272.7 / 248.9 |
-| 仅 DALIO | **5.320 / 12.149** | **5.093 / 10.517** | **0.50 / 0.47** | 286.2 / 262.6 |
-| 自适应 + DALIO | 8.032 / 12.796 | 7.684 / 11.665 | 0.50 / 0.48 | 279.5 / 262.6 |
+| 仅 WEG | **5.320 / 12.149** | **5.093 / 10.517** | **0.50 / 0.47** | 286.2 / 262.6 |
+| 自适应 + WEG | 8.032 / 12.796 | 7.684 / 11.665 | 0.50 / 0.48 | 279.5 / 262.6 |
 
 四组合峰值 RSS 在 430–447 MiB 之间，差异不大。完整各阶段耗时见原 `weg_lio_combination_compare.md`（已并入本总结，历史版本可在 Git 提交历史查看）。
 
@@ -124,27 +124,27 @@ DALIO 由 `lio.dalio.enable` 控制，默认关闭；开启后保留相同的 IM
 |---|---:|---:|---:|---:|
 | 原始 Super-LIO | 1.8421 | 2.3279 | 1.5685 | 1.5824 |
 | 仅自适应采样 | 1.4984 | **2.1572** | **1.3824** | **1.4125** |
-| 仅 DALIO | 1.5505 | 2.4060 | 1.6244 | 1.6150 |
-| 自适应 + DALIO | **1.1004** | 2.3700 | 1.5597 | 1.5276 |
+| 仅 WEG | 1.5505 | 2.4060 | 1.6244 | 1.6150 |
+| 自适应 + WEG | **1.1004** | 2.3700 | 1.5597 | 1.5276 |
 
-- 平移 ATE 为全程 RMSE；排除前 2 s 后排序基本一致（如白天自适应 + DALIO 为 1.0969 m，夜间仅自适应为 1.3832 m）。
+- 平移 ATE 为全程 RMSE；排除前 2 s 后排序基本一致（如白天自适应 + WEG 为 1.0969 m，夜间仅自适应为 1.3832 m）。
 - 1 帧 RPE 平移约 0.026–0.032 m、旋转约 0.38–0.52°，各组合差异很小，部分组合相对原始略微变差。
-- 白天仅 DALIO 平移 ATE 优于原始但旋转略差；夜间仅 DALIO 平移、旋转均略差。自适应采样在两条序列上都明显改善 ATE。
+- 白天仅 WEG 平移 ATE 优于原始但旋转略差；夜间仅 WEG 平移、旋转均略差。自适应采样在两条序列上都明显改善 ATE。
 
 ![四种组合的轨迹误差](images/combination_compare_accuracy.png)
 
 ### 5.4 结论与取舍
 
-1. **固定采样下 DALIO 显著提速**：四阶段总处理白天 13.926 → 5.320 ms（-61.8%）、夜间 11.724 → 5.093 ms（-56.6%），`state_estimation` 约 -85%～-86%，新增 `batch_select` 仅约 0.35 ms。白天平移 ATE 改善约 15.8%，夜间略差约 3.6%。
-2. **自适应采样是精度与速度的交换**：在 DALIO 开启时，它让降采样从约 1.1 ms 增至约 3.5 ms，总处理增加约 51%，但两条序列平移 ATE 均改善（白天 1.5505 → 1.1004 m，夜间 1.6244 → 1.5597 m），旋转也略有改善。
-3. **白天最佳精度来自自适应 + DALIO**（平移 1.1004 m），但比仅 DALIO 慢约 50%；**夜间最佳精度来自仅自适应**（1.3824 m），其总处理与原始相近但远慢于仅 DALIO。
-4. **选型**：实时性优先时推荐仅 DALIO；存在较大室内外尺度变化或更看重全局精度时优先考虑自适应采样；两者同时开启适合对白天精度要求高且可接受额外耗时的场景。
-5. DALIO 的状态更新 p95 明显高于中位数（少数帧触发补选、全池回退或密集池切换），比较算法时应同时关注 p95 尾部与平均耗时。
+1. **固定采样下 WEG 显著提速**：四阶段总处理白天 13.926 → 5.320 ms（-61.8%）、夜间 11.724 → 5.093 ms（-56.6%），`state_estimation` 约 -85%～-86%，新增 `batch_select` 仅约 0.35 ms。白天平移 ATE 改善约 15.8%，夜间略差约 3.6%。
+2. **自适应采样是精度与速度的交换**：在 WEG 开启时，它让降采样从约 1.1 ms 增至约 3.5 ms，总处理增加约 51%，但两条序列平移 ATE 均改善（白天 1.5505 → 1.1004 m，夜间 1.6244 → 1.5597 m），旋转也略有改善。
+3. **白天最佳精度来自自适应 + WEG**（平移 1.1004 m），但比仅 WEG 慢约 50%；**夜间最佳精度来自仅自适应**（1.3824 m），其总处理与原始相近但远慢于仅 WEG。
+4. **选型**：实时性优先时推荐仅 WEG；存在较大室内外尺度变化或更看重全局精度时优先考虑自适应采样；两者同时开启适合对白天精度要求高且可接受额外耗时的场景。
+5. WEG 的状态更新 p95 明显高于中位数（少数帧触发补选、全池回退或密集池切换），比较算法时应同时关注 p95 尾部与平均耗时。
 6. 各配置均只做一次完整回放，结论需重复实验确认；阈值 30 是实验起点，未经过真实数据系统标定。
 
 ## 6. RPGO 回环后端影响
 
-实验使用自适应 + DALIO 前端（`mcd_ouster_adaptive_dalio.yaml`），对比 RPGO 关闭与开启。开启时接受回环白天 5 个、夜间 2 个，生成关键帧白天 1009 个、夜间 817 个。
+实验使用自适应 + WEG 前端（`mcd_ouster_adaptive_weg.yaml`），对比 RPGO 关闭与开启。开启时接受回环白天 5 个、夜间 2 个，生成关键帧白天 1009 个、夜间 817 个。
 
 | 指标 | 白天 RPGO 关 | 白天 RPGO 开 | 夜间 RPGO 关 | 夜间 RPGO 开 |
 |---|---:|---:|---:|---:|
@@ -161,13 +161,13 @@ DALIO 由 `lio.dalio.enable` 控制，默认关闭；开启后保留相同的 IM
 - RPGO 自身平均 CPU 仅 0.02–0.06 核，但后台异步配准 / 图优化时峰值可达 112%–299%；两进程合计峰值 CPU 达到 171%–349%。`queue_wait` 是后台异步等待，不阻塞前端。
 - 内存增加明显：合计平均 RSS 约翻倍，主要来自 RPGO 保留的关键帧点云、描述子和图状态。
 - 全局精度：在相同关键帧集合上，平移 ATE 白天下降约 20.6%、夜间下降约 7.1%，旋转 ATE 略有下降；前端逐帧 RPE 基本不变（白天平移 0.0279 → 0.0276 m，夜间 0.0324 → 0.0312 m）。
-- 回环数量少（5 / 2 个），且每个模式每条序列仅一次完整运行；精度收益与配准耗时仍需重复实验确认。详细后端阶段耗时见 `da_lio_rpgo_compare.md`。
+- 回环数量少（5 / 2 个），且每个模式每条序列仅一次完整运行；精度收益与配准耗时仍需重复实验确认。详细后端阶段耗时见原 RPGO 对比报告（历史版本可在 Git 提交历史查看）。
 
 ![RPGO 优化前后轨迹误差](images/rpgo_compare_accuracy.png)
 
 ## 7. 旧版与当前版精度对比
 
-对比版本：旧版 `/home/ros/ros_ws/LIO-SLAM-ROS2`（commit `434c431`）；当前版 `/home/ros/ros_ws/SuperLIO-SLAM`（commit `ef0df4e`）。两版均关闭 DALIO 与 RPGO。
+对比版本：旧版 `/home/ros/ros_ws/LIO-SLAM-ROS2`（commit `434c431`）；当前版 `/home/ros/ros_ws/SuperLIO-SLAM`（commit `ef0df4e`）。两版均关闭 WEG 与 RPGO。
 
 ### 7.1 MCD
 
@@ -203,7 +203,7 @@ DALIO 由 `lio.dalio.enable` 控制，默认关闭；开启后保留相同的 IM
 
 ### 8.1 当前版精度
 
-配置：自适应采样开启、DALIO 关闭、RPGO 关闭；有效匹配 5779 个位姿，覆盖 577.8 s；全程 SE(3) Umeyama 对齐（不修正尺度）。
+配置：自适应采样开启、WEG 关闭、RPGO 关闭；有效匹配 5779 个位姿，覆盖 577.8 s；全程 SE(3) Umeyama 对齐（不修正尺度）。
 
 | 指标 | 全程 | 排除前 2 s |
 |---|---:|---:|
@@ -223,7 +223,7 @@ DALIO 由 `lio.dalio.enable` 控制，默认关闭；开启后保留相同的 IM
 
 ### 8.2 建图与数据保存
 
-平台与配置：Teledyne FLIR PackBot 510、Livox MID-70、VectorNav VN-100；输入 `/livox/lidar` 与 `/vectornav/IMU`；官方 tracked-02 的 LiDAR–IMU 外参平移 `[-0.017062, -0.003617, -0.019032] m`、旋转为单位阵；自适应开启、DALIO 与 RPGO 关闭；地图保存使用完整去畸变点云。
+平台与配置：Teledyne FLIR PackBot 510、Livox MID-70、VectorNav VN-100；输入 `/livox/lidar` 与 `/vectornav/IMU`；官方 tracked-02 的 LiDAR–IMU 外参平移 `[-0.017062, -0.003617, -0.019032] m`、旋转为单位阵；自适应开启、WEG 与 RPGO 关闭；地图保存使用完整去畸变点云。
 
 建图结果：
 
@@ -238,7 +238,7 @@ planner-ros2 接入：已在 planner 工作区建立软链接目录，提供全�
 
 ## 9. 已撤回：观测加权消融
 
-`weg_lio_observation_ablation.md` 记录协方差加权与点距离混合观测实验已按用户要求撤回；当前恢复原有点到面更新、固定权重和原有 DALIO 路径，不再提供这两个开关或对应实验配置。历史数据归档于 `results/weg_lio_observation_ablation/`（当前工作区未保留该目录），仅供追溯，不应再作为当前运行入口。
+`weg_lio_observation_ablation.md` 记录协方差加权与点距离混合观测实验已按用户要求撤回；当前恢复原有点到面更新、固定权重和原有 WEG 路径，不再提供这两个开关或对应实验配置。历史数据归档于 `results/weg_lio_observation_ablation/`（当前工作区未保留该目录），仅供追溯，不应再作为当前运行入口。
 
 | 历史组合（协方差，混合） | 平移 ATE RMSE (m) | 旋转 ATE RMSE (°) |
 |---|---:|---:|
@@ -251,29 +251,29 @@ planner-ros2 接入：已在 planner 工作区建立软链接目录，提供全�
 
 ## 10. 综合结论与选型建议
 
-1. **前端实时性优先**：固定采样 + DALIO。MCD 白天/夜间四阶段总处理约 5.3/5.1 ms，平均等效约 0.5 核，是四组合中最快的；代价是精度收益不稳定（白天变好约 15.8%，夜间变差约 3.6%）。
-2. **前端精度优先**：自适应采样是主要精度来源。自适应 + DALIO 在白天取得最佳平移 ATE（1.1004 m），仅自适应在夜间最佳（1.3824 m）；自适应采样在 DALIO 开启时会增加约 51% 的总处理时间。
+1. **前端实时性优先**：固定采样 + WEG。MCD 白天/夜间四阶段总处理约 5.3/5.1 ms，平均等效约 0.5 核，是四组合中最快的；代价是精度收益不稳定（白天变好约 15.8%，夜间变差约 3.6%）。
+2. **前端精度优先**：自适应采样是主要精度来源。自适应 + WEG 在白天取得最佳平移 ATE（1.1004 m），仅自适应在夜间最佳（1.3824 m）；自适应采样在 WEG 开启时会增加约 51% 的总处理时间。
 3. **需要全局一致轨迹时开启 RPGO**：前端耗时基本不变，在相同关键帧集合上平移 ATE 白天/夜间分别改善约 20.6%/7.1%；代价是平均 RSS 约翻倍、峰值 CPU 较高，且本次只接受 5/2 个回环，收益需重复验证。
 4. **长序列或实机稳定性**：当前版相对旧版的主要改进是 NarrowWide tracked-02 上消除了约 558 s 后的末端发散；正常段精度两版接近。
 5. **数据落地**：tracked-02 建图已产出 49.45M 点全局点云（755 MiB）、5 cm 体素地图、LiDAR/IMU 双坐标系轨迹与局部扫描，并已准备 planner-ros2 软链接目录；TGS mapper 尚未构建。
-6. **参数与统计**：DALIO 的最小特征值阈值是未加权信息矩阵的绝对阈值，不随场景/距离/点数归一化，需按传感器和场景重新标定；当前实验多为单次完整运行，最终结论应以多次重复、多序列验证为准。
+6. **参数与统计**：WEG 的最小特征值阈值是未加权信息矩阵的绝对阈值，不随场景/距离/点数归一化，需按传感器和场景重新标定；当前实验多为单次完整运行，最终结论应以多次重复、多序列验证为准。
 
 ## 11. 局限与复验建议
 
 - 四组合、单因素实验、RPGO 对比和旧/当前对比基本都只做了每条序列一次完整运行；缺少多次重复统计与置信区间，精度差异（尤其几个百分点）不宜过度解读。
-- 报告中的计时绝对值受主机负载影响明显（例如早期单次报告中固定采样 DALIO 总处理 12.703 → 4.843 ms，而统一组合报告为 13.926 → 5.320 ms，均来自各自运行批次，结论方向一致但不能混用数值）。
-- 报告代码版本多为 `9a8100e`，旧/当前对比当前版为 `ef0df4e`；此后仓库又有自适应滤波/DALIO 优化、OctVox 适配、正式更名 WEG-LIO 等提交，最新代码上的性能与精度需要重新测量。
-- DALIO 的 `state_estimation` p95 明显高于中位数，少数帧的补选、全池回退与密集池切换带来延迟尾部；批次循环、每批特征值判断与 ESKF 迭代仍为串行。
+- 报告中的计时绝对值受主机负载影响明显（例如早期单次报告中固定采样 WEG 总处理 12.703 → 4.843 ms，而统一组合报告为 13.926 → 5.320 ms，均来自各自运行批次，结论方向一致但不能混用数值）。
+- 报告代码版本多为 `9a8100e`，旧/当前对比当前版为 `ef0df4e`；此后仓库又有自适应滤波/WEG 优化、OctVox 适配、正式更名 WEG-LIO 等提交，最新代码上的性能与精度需要重新测量。
+- WEG 的 `state_estimation` p95 明显高于中位数，少数帧的补选、全池回退与密集池切换带来延迟尾部；批次循环、每批特征值判断与 ESKF 迭代仍为串行。
 - 观测只包含点到面约束，地图插入仍使用完整视场入图云；早停的收益是投影前近似量，可能放弃后续稀有约束。
 - RPGO 只测了 MCD 两条序列、接受回环 5/2 个，且采样了关键帧点云等较大内存占用；回环数量、配准耗时和全局精度收益仍需更多序列与重复实验。
 - 精度评估中的真值关联、对齐细节与官方基准可能不同，官方数值只作量级参考；MCD 真值使用离散 `pose_inW.csv`，不是连续 spline 任意时刻插值。
-- 部分报告中的复现命令仍使用旧工作区路径（`/home/ros/ros_ws/...`）；当前工作区为 `/home/ros/rosws/SuperLIO_SLAM`。报告中引用的 `results/` 子目录（如 `mcd_adaptive`、`mcd_fixed_dalio`、`mcd_dalio_adaptive`、`mcd_rpgo`、`combination_compare`、`narrowwide_tracked_02_accuracy`、`narrowwide_old_weg_lio`、`weg_lio_observation_ablation`）当前离线仓库未包含，追溯时以报告文本与 `docs/images/` 图表为准。
+- 部分报告中的复现命令仍使用旧工作区路径（`/home/ros/ros_ws/...`）；当前工作区为 `/home/ros/rosws/SuperLIO_SLAM`。报告中引用的 `results/` 子目录（如四组合、自适应、RPGO、NarrowWide、旧版/当前对比与观测消融等评测目录）当前离线仓库未包含，追溯时以报告文本与 `docs/images/` 图表为准。
 
 复验优先级建议：
 
 1. 在最新代码上用统一 `benchmark_lio.py` 协议重跑 MCD 白天/夜间四组合，每种配置至少 3 次重复，并记录 CPU/负载。
 2. 做阈值/批大小/早停参数扫描，同时观察 ATE、RPE、选点数、批数、p95 与全池回退比例。
-3. 补充退化场景（走廊、隧道、狭窄室内外过渡）以及更多 MCD 序列上的 DALIO 与自适应采样对比。
+3. 补充退化场景（走廊、隧道、狭窄室内外过渡）以及更多 MCD 序列上的 WEG 与自适应采样对比。
 4. 对 RPGO 增加序列和重复次数，统计接受回环数、配准失败率、轨迹 ATE 与内存峰值。
 5. 在 tracked-02 及其他实机数据上复测当前版本，确认末端稳定性改进可复现。
 

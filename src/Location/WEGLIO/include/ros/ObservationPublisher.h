@@ -12,7 +12,7 @@ namespace weg_lio {
  *
  * @par 核心 API / 数据
  * - wanted()：检查残差点云或指标订阅，供前端按需采集重型样本。
- * - publishIteration()：发布每轮标量计数和 DALIO 最小特征值。
+ * - publishIteration()：发布每轮标量计数和 WEG 最小特征值。
  * - publish()：发布点云字段、残差与姿态修正等指标。
  *
  * @par 职责与约定
@@ -35,7 +35,7 @@ class ObservationPublisher {
   explicit ObservationPublisher(rclcpp::Node& node);
   /*! 返回是否有点云残差或标量指标订阅者，用于决定是否采集重型诊断样本。 */
   [[nodiscard]] bool wanted() const;
-  /*! 发布一次 ESKF 增量求解前的有效观测计数及 DALIO 最小特征值。
+  /*! 发布一次 ESKF 增量求解前的有效观测计数及 WEG 最小特征值。
    * @param event 本轮迭代的传感器时间、扫描/迭代序号、输入点数、关联数和特征值
    */
   void publishIteration(const ObservationIteration& event);

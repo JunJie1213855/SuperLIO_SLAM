@@ -55,12 +55,12 @@ void WEGLIO::publishObservationDiagnostics() {
   if (diagnostics_->wanted())
     diagnostics_->publish(*frontend_);
   const auto& summary = frontend_->observations().workspace();
-  if (frontend_->config().dalio.enabled && summary.input_points > 0)
+  if (frontend_->config().weg.enabled && summary.input_points > 0)
     RCLCPP_INFO_THROTTLE(
         adapter_->get_logger(), *adapter_->get_clock(), 2000,
-        "DALIO: pool=%zu selected=%zu valid=%zu dense=%d lambda_min=%.6f weak=%d threshold=%.3f",
+        "WEG: pool=%zu selected=%zu valid=%zu dense=%d lambda_min=%.6f weak=%d threshold=%.3f",
         summary.input_points, summary.selected_points, summary.plane_count, summary.dense,
-        summary.min_eigenvalue, summary.weak_dimensions, frontend_->config().dalio.min_eigenvalue);
+        summary.min_eigenvalue, summary.weak_dimensions, frontend_->config().weg.min_eigenvalue);
 }
 void WEGLIO::reportDownsample() {
   if (!frontend_->config().downsample.adaptive)

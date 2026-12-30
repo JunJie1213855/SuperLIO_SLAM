@@ -98,7 +98,7 @@ void PlaneObservationModel::update(ESKF& filter, LocalVoxelMap& map, const Cloud
                                    const CloudPtr& mapping, double stamp, bool capture, bool timing,
                                    Timer& timer) {
   if (config_.enabled)
-    updateDalio(filter, map, estimation, mapping, stamp, capture, timing, timer);    // DA-LIO 更新，逐批次
+    updateWeg(filter, map, estimation, mapping, stamp, capture, timing, timer);    // WEG 更新，逐批次
   else
     updateStandard(filter, map, estimation, mapping, stamp, capture, timing, timer); // 普通更新
 }
@@ -247,10 +247,10 @@ void PlaneObservationModel::updateStandard(ESKF& filter, LocalVoxelMap& map,
     throw std::runtime_error("ESKF observation update failed");
 }
 
-void PlaneObservationModel::updateDalio(ESKF& filter, LocalVoxelMap& map,
+void PlaneObservationModel::updateWeg(ESKF& filter, LocalVoxelMap& map,
                                         const CloudPtr& estimation, const CloudPtr& mapping,
                                         double stamp, bool capture, bool timing, Timer& timer) {
-  // Experimental DALIO path: select measurements first, then ONE iterated update.
+  // Experimental WEG path: select measurements first, then ONE iterated update.
   struct Row {
     V3 point;
     std::array<double, 4> plane;

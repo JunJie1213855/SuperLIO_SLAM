@@ -66,11 +66,11 @@ MeasureGroup measurements(int frame, float gyro = 0.0f) {
 void configurationContracts() {
   rejects(
       [] {
-        DalioConfig invalid;
+        WegConfig invalid;
         invalid.batch_size = 0;
         PlaneObservationModel model(invalid);
       },
-      "zero DALIO batch would prevent selection progress");
+      "zero WEG batch would prevent selection progress");
   LioConfig config;
   config.validate();
   config.sensor.filter_rate = 0;
@@ -213,7 +213,7 @@ class CountingResource final : public std::pmr::memory_resource {
 
 void pmrWorkspaceContract() {
   CountingResource memory;
-  DalioConfig config;
+  WegConfig config;
   config.enabled = true;
   PlaneObservationModel model(config, &memory);
   LocalVoxelMap map(LocalVoxelMap::Options{.5f, 10000});
@@ -233,17 +233,17 @@ void pmrWorkspaceContract() {
   run();
   const auto warm_allocations = memory.allocations;
   for (int i = 0; i < 5; ++i) run();
-  require(memory.allocations == warm_allocations, "DALIO scratch allocated upstream after warmup");
-  std::cout << "DALIO scratch upstream allocations: warmup=" << warm_allocations
+  require(memory.allocations == warm_allocations, "WEG scratch allocated upstream after warmup");
+  std::cout << "WEG scratch upstream allocations: warmup=" << warm_allocations
             << ", next five frames=0\n";
 }
 
 void weakGainContracts() {
   LioConfig invalid;
-  invalid.dalio.stop_on_plateau = true;
+  invalid.weg.stop_on_plateau = true;
   rejects([&] { invalid.validate(); }, "early stop requires monitoring");
-  invalid.dalio.enabled = invalid.dalio.monitor_gain = true;
-  invalid.dalio.min_gain = 1;
+  invalid.weg.enabled = invalid.weg.monitor_gain = true;
+  invalid.weg.min_gain = 1;
   rejects([&] { invalid.validate(); }, "invalid weak gain threshold accepted");
 
   LocalVoxelMap map(LocalVoxelMap::Options{.5f, 10000});
@@ -252,7 +252,7 @@ void weakGainContracts() {
   for (const auto& point : *cloud) points.push_back(point.getVector3fMap());
   map.insert(points);
   for (bool stop : {false, true}) {
-    DalioConfig options;
+    WegConfig options;
     options.enabled = options.monitor_gain = true;
     options.stop_on_plateau = stop;
     options.batch_size = 64;

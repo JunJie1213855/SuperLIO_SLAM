@@ -2,7 +2,7 @@
 <package format="3">
   <name>weg_lio</name>
   <version>2.0.0</version>
-  <description>WEG-LIO forks Super-LIO for ROS 2 Humble and RoboSense Airy, combining GenZ-LIO-inspired adaptive voxel filtering, DA-LIO-inspired degeneracy handling, and weak-direction early stopping.</description>
+  <description>WEG-LIO forks Super-LIO for ROS 2 Humble and RoboSense Airy, combining GenZ-LIO-inspired adaptive voxel filtering with WEG batch observation selection, weak-direction suppression, and weak-direction early stopping.</description>
   <maintainer email="lswang@mail.ecust.edu.cn">LS.Wang</maintainer>
   <license>GPLv3</license>
 
