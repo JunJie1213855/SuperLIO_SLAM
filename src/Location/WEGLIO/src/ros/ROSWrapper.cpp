@@ -1,5 +1,6 @@
 
 #include "ros/ROSWrapper.h"
+#include "ros/JetColor.h"
 
 #include <pcl/console/print.h>
 
@@ -229,6 +230,7 @@ void ROSWrapper::setupIO() {
 
   pub_path_ = this->create_publisher<nav_msgs::msg::Path>("/lio/path", 10);
 
+  jet_cloud_ = create_publisher<sensor_msgs::msg::PointCloud2>("/lio/cloud_world_jet", 2);
   pub_cloud_world_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/lio/cloud_world", 10);
   pub_cloud_world_dense_ =
       this->create_publisher<sensor_msgs::msg::PointCloud2>("/lio/cloud_world_dense", 10);
@@ -646,6 +648,22 @@ void ROSWrapper::pub_cloud_world(const CloudPtr& pc, double time) {
   cloud.header.frame_id = "world";
   cloud.header.stamp = outputStamp(time);
   pub_cloud_world_->publish(cloud);
+  if (jet_cloud_->get_subscription_count() == 0)
+    return;
+
+  pcl::PointCloud<pcl::PointXYZRGB> colored;
+  colored.reserve(pc->size());
+  for (const auto& point : *pc) {
+    auto& out = colored.emplace_back();
+    out.x = point.x;
+    out.y = point.y;
+    out.z = point.z;
+    out.rgba = 0xff000000U | jetColor(point.intensity);
+  }
+  sensor_msgs::msg::PointCloud2 display;
+  pcl::toROSMsg(colored, display);
+  display.header = cloud.header;
+  jet_cloud_->publish(display);
 }
 
 void ROSWrapper::pub_cloud_world_dense(const CloudPtr& pc, double time) {

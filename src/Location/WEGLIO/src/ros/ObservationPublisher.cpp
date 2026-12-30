@@ -1,4 +1,5 @@
 #include "ros/ObservationPublisher.h"
+#include "ros/JetColor.h"
 
 #include <algorithm>
 #include <cmath>
@@ -44,12 +45,12 @@ void ObservationPublisher::publish(const LioFrontend& frontend) {
   using Field = sensor_msgs::msg::PointField;
   // 残差与 J 属于更新前的最后线性化；xyz 和 residual_after 用更新后位姿重算，匹配目标保持不变。
   modifier.setPointCloud2Fields(
-      16, "x", 1, Field::FLOAT32, "y", 1, Field::FLOAT32, "z", 1, Field::FLOAT32, "rgb", 1,
+      17, "x", 1, Field::FLOAT32, "y", 1, Field::FLOAT32, "z", 1, Field::FLOAT32, "rgb", 1,
       Field::FLOAT32, "residual", 1, Field::FLOAT32, "residual_after", 1, Field::FLOAT32,
       "information", 1, Field::FLOAT32, "nearest_distance", 1, Field::FLOAT32, "jrx", 1,
       Field::FLOAT32, "jry", 1, Field::FLOAT32, "jrz", 1, Field::FLOAT32, "jtx", 1, Field::FLOAT32,
       "jty", 1, Field::FLOAT32, "jtz", 1, Field::FLOAT32, "kind", 1, Field::UINT32, "source_index",
-      1, Field::UINT32);
+      1, Field::UINT32, "intensity", 1, Field::FLOAT32);
   modifier.resize(work.plane_count);
   std::size_t output_index = 0;
   for (std::size_t i = 0; i < work.samples.size(); ++i) {
@@ -61,7 +62,7 @@ void ObservationPublisher::publish(const LioFrontend& frontend) {
     const auto& plane = work.planes[i];
     const double after =
         plane[0] * world.x() + plane[1] * world.y() + plane[2] * world.z() + plane[3];
-    const uint32_t rgb = 0x0000ffU;  // 当前仅发布蓝色点到面观测源点。
+    const uint32_t rgb = jetColor(s.intensity);
     float packed_rgb;
     std::memcpy(&packed_rgb, &rgb, sizeof(rgb));
     const float values[14] = {world.x(),
@@ -83,6 +84,7 @@ void ObservationPublisher::publish(const LioFrontend& frontend) {
     std::memcpy(record + 56, &s.kind, sizeof(s.kind));
     const uint32_t source = static_cast<uint32_t>(i);
     std::memcpy(record + 60, &source, sizeof(source));
+    std::memcpy(record + 64, &s.intensity, sizeof(s.intensity));
     ++output_index;
   }
   cloud.is_dense = true;

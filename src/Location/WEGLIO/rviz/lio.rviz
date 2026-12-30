@@ -64,7 +64,7 @@ Visualization Manager:
       Channel Name: intensity
       Class: rviz_default_plugins/PointCloud2
       Color: 255; 255; 255
-      Color Transformer: FlatColor
+      Color Transformer: RGB8
       Decay Time: 100000
       Enabled: true
       Invert Rainbow: false
@@ -83,9 +83,9 @@ Visualization Manager:
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /lio/cloud_world
+        Value: /lio/cloud_world_jet
       Use Fixed Frame: true
-      Use rainbow: false
+      Use rainbow: true
       Value: true
     - Alpha: 1
       Autocompute Intensity Bounds: true
@@ -105,7 +105,7 @@ Visualization Manager:
       Max Intensity: 152
       Min Color: 0; 0; 0
       Min Intensity: 0
-      Name: current (plane blue)
+      Name: Current observations
       Position Transformer: XYZ
       Selectable: true
       Size (Pixels): 3
@@ -118,7 +118,7 @@ Visualization Manager:
         Reliability Policy: Best Effort
         Value: /lio/observation/points
       Use Fixed Frame: true
-      Use rainbow: false
+      Use rainbow: true
       Value: true
     - Alpha: 1
       Buffer Length: 1

@@ -201,7 +201,7 @@ void PlaneObservationModel::updateStandard(ESKF& filter, LocalVoxelMap& map,
                     workspace_.accepted[idx] = true;
                     ++local_acc.plane_count;
                     if (capture)
-                      workspace_.samples[idx] = ObservationSample{1, error, kPlaneInformation, J};
+                      workspace_.samples[idx] = ObservationSample{estimation->points[idx].intensity, 1, error, kPlaneInformation, J};
                   }
                 }
                 // 无可靠平面或平面残差未通过门限时，直接丢弃该点，不回退到点距离。
@@ -542,7 +542,7 @@ void PlaneObservationModel::updateDalio(ESKF& filter, LocalVoxelMap& map,
                           local_acc.HTVr.noalias() -= projected * row.residual / variance;
                           if (capture) {
                             workspace_.samples[row.source] =
-                                ObservationSample{1, row.residual, 1.0 / variance, projected};
+                                ObservationSample{pool->points[row.source].intensity, 1, row.residual, 1.0 / variance, projected};
                             workspace_.body_points[row.source] = row.point;
                             workspace_.planes[row.source] = row.plane;
                             workspace_.nearest_targets[row.source] = row.nearest;

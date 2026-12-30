@@ -202,6 +202,7 @@ class ROSWrapper : public rclcpp::Node {
   rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr pub_path_;
   // world 系扫描发布器 /lio/cloud_world
   rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pub_cloud_world_;
+  rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr jet_cloud_;
   // 完整去畸变扫描发布器 /lio/cloud_world_dense
   rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pub_cloud_world_dense_;
   // 局部体素地图点云发布器 /lio/local_map

@@ -63,7 +63,7 @@ Visualization Manager:
     Channel Name: intensity
     Class: rviz_default_plugins/PointCloud2
     Color: 235; 235; 235
-    Color Transformer: FlatColor
+    Color Transformer: Intensity
     Decay Time: 0
     Enabled: true
     Invert Rainbow: false
@@ -84,7 +84,7 @@ Visualization Manager:
       Reliability Policy: Reliable
       Value: /mapping/global_map
     Use Fixed Frame: true
-    Use rainbow: false
+    Use rainbow: true
     Value: true
   - Alpha: 1
     Autocompute Intensity Bounds: true
@@ -96,7 +96,7 @@ Visualization Manager:
     Channel Name: intensity
     Class: rviz_default_plugins/PointCloud2
     Color: 255; 150; 0
-    Color Transformer: FlatColor
+    Color Transformer: Intensity
     Decay Time: 0
     Enabled: true
     Invert Rainbow: false
@@ -117,7 +117,7 @@ Visualization Manager:
       Reliability Policy: Reliable
       Value: /mapping/local_scan
     Use Fixed Frame: false
-    Use rainbow: false
+    Use rainbow: true
     Value: true
   - Alpha: 1
     Buffer Length: 1

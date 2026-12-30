@@ -36,6 +36,7 @@ using PlaneCoefficients = std::array<double, 4>;
  * @endcode
  */
 struct ObservationSample {
+  float intensity = 0.0f;
   std::uint32_t kind = 0;
   double residual = 0.0;
   double information = 0.0;
