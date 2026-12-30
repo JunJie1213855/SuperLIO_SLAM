@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1100" viewBox="0 0 960 1100" role="img" aria-labelledby="title desc">
+  <title id="title">WEG-LIO + RPGO 系统流程</title>
+  <desc id="desc">从 LiDAR 与 IMU 输入，经 WEG-LIO 前端完成同步初始化、IMU 传播、去畸变、采样、逐批选点与迭代 ESKF 估计，输出点云和原始里程计；再由 RPGO 完成关键帧与描述子检索、粗精配准与位姿图优化，最终输出优化轨迹、地图与 Session。</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#64748B"/>
+    </marker>
+    <filter id="cardShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.10"/>
+    </filter>
+    <linearGradient id="outGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1E293B"/>
+      <stop offset="1" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+
+  <g font-family="'Noto Sans SC','Source Han Sans SC','PingFang SC','Hiragino Sans GB','Microsoft YaHei','WenQuanYi Micro Hei',Arial,sans-serif">
+    <rect width="960" height="1100" fill="#FFFFFF"/>
+
+    <!-- Title -->
+    <text x="480" y="50" text-anchor="middle" font-size="30" font-weight="700" fill="#0F172A">WEG-LIO + RPGO 系统流程</text>
+    <text x="480" y="78" text-anchor="middle" font-size="13" letter-spacing="1" fill="#64748B">ROS 2 Humble · LiDAR–Inertial Odometry + Loop-Closure Pose Graph</text>
+
+    <!-- Input -->
+    <rect x="350" y="100" width="260" height="50" rx="25" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <text x="480" y="132" text-anchor="middle" font-size="19" font-weight="600" fill="#0F172A">LiDAR + IMU</text>
+    <line x1="480" y1="150" x2="480" y2="174" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- ===================== WEG-LIO front-end ===================== -->
+    <rect x="120" y="178" width="720" height="372" rx="20" fill="#F4F9FF" stroke="#C7DBFF" stroke-width="1.5"/>
+    <rect x="146" y="190" width="152" height="30" rx="15" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+    <text x="222" y="210" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">WEG-LIO 前端</text>
+    <text x="810" y="210" text-anchor="end" font-size="11" letter-spacing="2" fill="#60A5FA">FRONT-END</text>
+
+    <!-- A: sync / init / propagation / deskew -->
+    <rect x="180" y="234" width="600" height="60" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <text x="480" y="270" text-anchor="middle" font-size="18" font-weight="600" fill="#0F172A">同步 · 初始化 · IMU 传播 · 去畸变</text>
+    <line x1="480" y1="294" x2="480" y2="307" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- B: sampling -->
+    <rect x="210" y="310" width="540" height="54" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <text x="480" y="343" text-anchor="middle" font-size="18" font-weight="600" fill="#0F172A">固定 / 自适应采样</text>
+    <line x1="480" y1="364" x2="480" y2="377" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- C: optional DALIO batch selection and weak-direction early stop -->
+    <rect x="170" y="380" width="620" height="62" rx="12" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.8" stroke-dasharray="8 5"/>
+    <text x="480" y="417" text-anchor="middle" font-size="17.5" font-weight="500" fill="#0F172A"><tspan fill="#B45309" font-weight="700">可选</tspan><tspan> · DALIO 逐批选点与弱方向收益早停</tspan></text>
+    <line x1="480" y1="442" x2="480" y2="455" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- D: ESKF + OctVox map -->
+    <rect x="180" y="458" width="600" height="62" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <text x="480" y="495" text-anchor="middle" font-size="18" font-weight="600" fill="#0F172A">点到面迭代 ESKF · OctVox 局部地图</text>
+
+    <!-- FE -> bridge -->
+    <line x1="480" y1="550" x2="480" y2="574" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- Bridge: cloud + raw odometry -->
+    <rect x="310" y="578" width="340" height="50" rx="25" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <text x="480" y="609" text-anchor="middle" font-size="18" font-weight="600" fill="#334155">点云与原始里程计</text>
+    <line x1="480" y1="628" x2="480" y2="656" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- ===================== RPGO back-end ===================== -->
+    <rect x="120" y="660" width="720" height="286" rx="20" fill="#F2FBF7" stroke="#B7E4D2" stroke-width="1.5"/>
+    <rect x="146" y="672" width="176" height="30" rx="15" fill="#D1FAE5" stroke="#6EE7B7" stroke-width="1"/>
+    <text x="234" y="692" text-anchor="middle" font-size="14" font-weight="700" fill="#047857">RPGO 回环与优化</text>
+    <text x="810" y="692" text-anchor="end" font-size="11" letter-spacing="2" fill="#34D399">BACK-END</text>
+
+    <!-- E: keyframes + retrieval -->
+    <rect x="180" y="712" width="600" height="54" rx="12" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <text x="480" y="745" text-anchor="middle" font-size="18" font-weight="600" fill="#0F172A">关键帧 · SC / SOLiD 检索</text>
+    <line x1="480" y1="766" x2="480" y2="778" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- F: optional coarse + fine registration -->
+    <rect x="160" y="780" width="640" height="60" rx="12" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.8" stroke-dasharray="8 5"/>
+    <text x="480" y="816" text-anchor="middle" font-size="17" font-weight="500" fill="#0F172A"><tspan fill="#B45309" font-weight="700">可选</tspan><tspan> KISS-Matcher 粗配准 → small_gicp 精配准与质量验收</tspan></text>
+
+    <!-- Branch to two alternative solvers -->
+    <path d="M480 840 V852 M319 852 H641" fill="none" stroke="#64748B" stroke-width="2"/>
+    <line x1="319" y1="852" x2="319" y2="865" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="641" y1="852" x2="641" y2="865" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- G1 / G2: solver alternatives -->
+    <rect x="200" y="868" width="238" height="54" rx="12" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <text x="319" y="901" text-anchor="middle" font-size="16.5" font-weight="600" fill="#0F172A">Kimera PCM3D + LM</text>
+    <rect x="522" y="868" width="238" height="54" rx="12" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <text x="641" y="901" text-anchor="middle" font-size="16.5" font-weight="600" fill="#0F172A">Huber + iSAM2</text>
+    <circle cx="480" cy="895" r="16" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.2"/>
+    <text x="480" y="900" text-anchor="middle" font-size="13" font-weight="600" fill="#047857">或</text>
+
+    <!-- Merge to output -->
+    <path d="M319 922 V938 M641 922 V938 M319 938 H641" fill="none" stroke="#64748B" stroke-width="2"/>
+    <line x1="480" y1="938" x2="480" y2="968" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- Output -->
+    <rect x="280" y="974" width="400" height="54" rx="27" fill="url(#outGrad)" filter="url(#cardShadow)"/>
+    <text x="480" y="1008" text-anchor="middle" font-size="18.5" font-weight="600" fill="#FFFFFF">优化轨迹 · 地图 · Session</text>
+
+    <!-- Legend -->
+    <line x1="350" y1="1055" x2="394" y2="1055" stroke="#64748B" stroke-width="2"/>
+    <text x="402" y="1060" font-size="12.5" fill="#64748B">必选流程</text>
+    <line x1="500" y1="1055" x2="544" y2="1055" stroke="#F59E0B" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="552" y="1060" font-size="12.5" fill="#64748B">可选流程</text>
+  </g>
+</svg>
