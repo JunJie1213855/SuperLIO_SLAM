@@ -589,7 +589,7 @@ void OctVoxMap<Point, Scalar>::getTopK_VN(const Point& point, KNNHeapType& top_K
 
 template <typename Point, typename Scalar>
 void OctVoxMap<Point, Scalar>::getMap(std::vector<float>& output) const {
-  size_t total_points = 0;
+  size_t total_points = data_.size() * 8;
   // 预留空间
   output.clear();
   output.reserve(total_points * 3);
