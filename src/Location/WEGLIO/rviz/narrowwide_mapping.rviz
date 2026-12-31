@@ -96,7 +96,7 @@ Visualization Manager:
     Channel Name: intensity
     Class: rviz_default_plugins/PointCloud2
     Color: 255; 170; 0
-    Color Transformer: RGB8
+    Color Transformer: Intensity
     Decay Time: 0
     Enabled: true
     Invert Rainbow: false
@@ -115,7 +115,7 @@ Visualization Manager:
       Durability Policy: Volatile
       History Policy: Keep Last
       Reliability Policy: Best Effort
-      Value: /lio/cloud_world_jet
+      Value: /lio/cloud_world
     Use Fixed Frame: true
     Use rainbow: true
     Value: true

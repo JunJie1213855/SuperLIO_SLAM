@@ -65,14 +65,15 @@ WEGLIO_SLAM/
 ├── src/
 │   ├── Location/WEGLIO/          # WEG-LIO 前端、重定位、配置与测试
 │   ├── RPGO/                     # 在线回环、图优化、Session 与离线补检
-│   └── Descriptor/               # Scan Context / SOLiD 描述子核心
+│   ├── Descriptor/               # Scan Context / SOLiD 描述子核心
+│   └── Map/                      # OctoMap 3D 体素到 2D 栅格/高度/坡度图转换
 ├── thirdparty/                   # small_gicp / kiss-matcher-simplify
 ├── docs/                         # 实验报告与结果图
 ├── results/                      # 历史基准测量数据
 └── tools/                        # 轨迹评估、录制与可视化脚本
 ```
 
-当前包含两个 ROS 包：`weg_lio` 与 `rpgo`；描述子核心随 RPGO 使用，不提供独立的 SOLiD ROS 节点。
+主流程包含两个 ROS 包：`weg_lio` 与 `rpgo`；描述子核心随 RPGO 使用，不提供独立的 SOLiD ROS 节点。`src/Map` 另提供可选的 `mapconversion` 与 `mapconversion_msgs`，用于把 OctoMap 转换为 2D 栅格地图。
 
 ## 快速开始
 
@@ -268,6 +269,33 @@ Session 目录必须不存在，请每次使用新目录。先停止 bag，等�
 ```bash
 ros2 service call /lio_slam/save_optimized_map std_srvs/srv/Trigger '{}'
 ```
+
+### 2D 栅格地图转换（可选）
+
+`src/Map` 中的 `mapconversion` 把 OctoMap 3D 体素地图转换为 2D 占据栅格、高度图与坡度图，供地面/空中机器人规划使用。需先安装 `ros-humble-octomap`、`ros-humble-octomap-msgs`、`ros-humble-octomap-ros` 与 `ros-humble-octomap-server`，并编译对应包（首次或新增 launch 文件后执行）：
+
+```bash
+colcon build --packages-select mapconversion_msgs mapconversion
+```
+
+在 SLAM 运行期间另开终端启动（用前端点云构建体素地图，依赖 `map → world` TF）：
+
+```bash
+source install/setup.sh
+ros2 launch mapconversion octomap_map_conversion.launch.py \
+  cloud_topic:=/lio/cloud_world_dense \
+  frame_id:=map resolution:=0.2 use_sim_time:=true
+```
+
+输出 `/mapUGV`、`/mapUAV`（`nav_msgs/OccupancyGrid`）、`/heightMap`、`/slopeMap` 及 RViz 可视化话题。仅运行前端、没有回环后端时 TF 中没有 `map → world`，可改用 `frame_id:=world`。`resolution`、`minimum_z`、`max_slope_ugv`、`minimum_occupancy` 等参数见 `src/Map/README.md`；2D 路径转 3D 路径使用 `path_conversion.launch.py`。
+
+可视化 2D 地图（数据包回放时加 `use_sim_time:=true`）：
+
+```bash
+ros2 launch mapconversion map_view.launch.py use_sim_time:=true
+```
+
+也可以在已有的 RViz 中加入 `OccupancyGrid`/`Map` 显示并订阅 `/mapUGV` 或 `/mapUAV`（Fixed Frame 设为 `map`，Durability 用 `Volatile`）。`/visualization_floor_map`、`/visualization_ceiling_map`、`/visualization_slope_map` 是 costmap 编码的热力图，仅在有人订阅时才发布。
 
 ## 基准结果
 

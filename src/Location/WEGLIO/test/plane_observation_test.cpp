@@ -143,11 +143,25 @@ Result run(const VV3& map, const VV3& scan, const V3& initial, bool all_iteratio
           "diagnostic plane count differs from ESKF");
   require(metrics->data.size() == 17 && metrics->data[2] == result.planes && metrics->data[3] == 0,
           "diagnostic protocol reports removed point observations");
+  int kind_offset = -1;
+  int intensity_offset = -1;
+  bool has_rgb = false;
+  for (const auto& field : cloud->fields) {
+    if (field.name == "kind") kind_offset = static_cast<int>(field.offset);
+    if (field.name == "intensity") intensity_offset = static_cast<int>(field.offset);
+    if (field.name == "rgb") has_rgb = true;
+  }
+  require(kind_offset >= 0 && intensity_offset >= 0 && !has_rgb,
+          "diagnostic cloud must expose intensity and not a precomputed rgb field");
   for (std::size_t i = 0; i < cloud->width * cloud->height; ++i) {
-    uint32_t kind, rgb;
-    std::memcpy(&kind, cloud->data.data() + i * cloud->point_step + 56, sizeof(kind));
-    std::memcpy(&rgb, cloud->data.data() + i * cloud->point_step + 12, sizeof(rgb));
-    require(kind == 1 && rgb == 0x0000ffU, "diagnostics contain non-plane or non-blue points");
+    uint32_t kind;
+    float intensity;
+    std::memcpy(&kind, cloud->data.data() + i * cloud->point_step + kind_offset, sizeof(kind));
+    std::memcpy(&intensity,
+                cloud->data.data() + i * cloud->point_step + intensity_offset,
+                sizeof(intensity));
+    require(kind == 1 && std::isfinite(intensity),
+            "diagnostics contain non-plane points or invalid intensity");
   }
   require(result.after.allFinite() && result.pose.matrix().allFinite(), "ESKF became non-finite");
   require((result.after - result.after.transpose()).norm() < 1e-6, "covariance lost symmetry");
